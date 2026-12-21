@@ -3,6 +3,9 @@
 Version numbers: the last number goes up for fixes, the middle number for new features.
 Bump `## Version:` in `BlueprintShoppingList.toc` to match the newest entry here.
 
+## 1.15.0
+- Dyes have their own section in the shopping list: anything the blueprint lists as a dye, or anything named "... Housing Dye". They no longer show under "Source unknown" or under a vendor. Prices come from Auctionator or TSM, or from a vendor once you've opened one that sells them.
+
 ## 1.14.3
 - The map icon on vendor bars is the gold map pin again, now in its "tracked" form, without the plus sign.
 

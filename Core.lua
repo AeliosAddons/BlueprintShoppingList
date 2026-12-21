@@ -703,6 +703,9 @@ function BSL:GroupedMissing()
 			if row.invalid then
 				key, title = "~invalid", "Can't be used by you"
 				sub = "Wrong faction or otherwise unavailable"
+			elseif ns.IsDye(row) then
+				-- Dyes come from everywhere (crafted, Auction House, vendors): one section for all of them.
+				key, title, sub = "~dyes", "Dyes", "Crafted, Auction House or vendors"
 			elseif row.unavailable then
 				local u = row.unavailable
 				key = "~unavail:" .. u.kind .. ":" .. u.label
@@ -792,6 +795,12 @@ function BSL:IgnoredRows()
 	end
 	table.sort(out, function(a, b) return (a.name or "") < (b.name or "") end)
 	return out
+end
+
+-- Dyes: anything the blueprint lists as a dye, or named "... Housing Dye".
+function ns.IsDye(row)
+	if row.type == CT.Dye then return true end
+	return row.name and row.name:lower():find("housing dye", 1, true) ~= nil or false
 end
 
 function BSL:OwnedRows()

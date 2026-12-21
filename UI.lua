@@ -775,6 +775,8 @@ function UI:AddRow(row, isUnlock, indent)
 			sub = RED .. row.lockedReq .. "|r"
 		elseif src.usable == false then
 			sub = RED .. "Requirements not met|r"
+		elseif (src.kind == "other" or src.kind == "unknown") and ns.IsDye(row) then
+			sub = "Crafted, Auction House or vendors"
 		elseif src.kind == "other" or src.kind == "unknown" then
 			sub = src.method or "Hover for where to get it"
 		elseif src.kind == "auction" then
@@ -1171,9 +1173,23 @@ function UI:RenderList()
 		end
 	end
 
-	if #others > 0 then
-		self:AddBanner("Not from a vendor", "Crafted, dropped, quests, achievements", { muted = true, gap = #zones == 0 and 0 or 16 })
-		for _, g in ipairs(others) do
+	-- Dyes get their own section; everything else without a vendor goes under "Not from a vendor".
+	local dyes, rest = nil, {}
+	for _, g in ipairs(others) do
+		if g.key == "~dyes" then dyes = g else table.insert(rest, g) end
+	end
+	if dyes then
+		local pieces = 0
+		for _, row in ipairs(dyes.rows) do pieces = pieces + row.missing end
+		local info = Plural(pieces, "dye")
+		if dyes.copper > 0 then info = info .. "  -  " .. ns.FormatMoney(dyes.copper) end
+		self:AddBanner("Dyes", info, { gap = #zones == 0 and 0 or 16 })
+		self:AddText(GREY .. "Crafted, from the Auction House, or from vendors. Prices come from Auctionator or TSM if you have one, or from a vendor once you've opened one that sells them.|r", "GameFontHighlightSmall", 4, 0)
+		for _, row in ipairs(dyes.rows) do self:AddRow(row) end
+	end
+	if #rest > 0 then
+		self:AddBanner("Not from a vendor", "Crafted, dropped, quests, achievements", { muted = true, gap = (#zones == 0 and not dyes) and 0 or 16 })
+		for _, g in ipairs(rest) do
 			self:AddLabel(g.title, g.sub, 6)
 			for _, row in ipairs(g.rows) do self:AddRow(row) end
 		end

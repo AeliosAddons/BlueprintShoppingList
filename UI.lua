@@ -415,6 +415,60 @@ function UI:AddLabel(title, sub, indent)
 end
 
 ---------------------------------------------------------------------------
+-- Expansion headers: the wooden header strip from the blueprint windows; click to fold
+---------------------------------------------------------------------------
+local function NewExpansion(parent)
+	local b = CreateFrame("Button", nil, parent)
+	b.bg = b:CreateTexture(nil, "BACKGROUND")
+	b.bg:SetAtlas(ART.header)
+	b.bg:SetAllPoints()
+	b.hl = b:CreateTexture(nil, "HIGHLIGHT")
+	b.hl:SetAtlas(ART.header)
+	b.hl:SetAllPoints()
+	b.hl:SetBlendMode("ADD")
+	b.hl:SetAlpha(0.35)
+	b.toggle = b:CreateTexture(nil, "ARTWORK")
+	b.toggle:SetSize(14, 14)
+	b.toggle:SetPoint("LEFT", 12, 0)
+	b.title = b:CreateFontString(nil, "ARTWORK", "GameFontHighlightLarge")
+	b.title:SetPoint("LEFT", b.toggle, "RIGHT", 8, 0)
+	b.tag = b:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+	b.tag:SetPoint("LEFT", b.title, "RIGHT", 8, 0)
+	b.info = b:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+	b.info:SetPoint("RIGHT", -14, 0)
+	b.info:SetJustifyH("RIGHT")
+	b.info:SetTextColor(0.9, 0.86, 0.78)
+	b:SetScript("OnClick", function(s)
+		local c = ns.db.settings.collapsedExp
+		c[s.expName] = not c[s.expName] or nil
+		UI:Refresh()
+	end)
+	b:SetScript("OnEnter", function(s)
+		GameTooltip:SetOwner(s, "ANCHOR_RIGHT")
+		GameTooltip:SetText(s.expName)
+		GameTooltip:AddLine(ns.db.settings.collapsedExp[s.expName] and "Click to show" or "Click to hide", 0, 1, 0)
+		GameTooltip:Show()
+	end)
+	b:SetScript("OnLeave", GameTooltip_Hide)
+	return b
+end
+
+function UI:AddExpansion(e, isHere, gap)
+	ns.db.settings.collapsedExp = ns.db.settings.collapsedExp or {}
+	local b = self:Acquire("expansion", NewExpansion)
+	b.expName = e.name
+	self:Place(b, 32, 0, gap or 18)
+	local collapsed = ns.db.settings.collapsedExp[e.name]
+	b.toggle:SetTexture(collapsed and "Interface\\Buttons\\UI-PlusButton-Up" or "Interface\\Buttons\\UI-MinusButton-Up")
+	b.title:SetText(e.name)
+	b.tag:SetText(isHere and (GREEN .. "You are here|r") or "")
+	local info = ("%s  -  %s"):format(Plural(e.vendors, "vendor"), Plural(e.pieces, "piece"))
+	if e.copper > 0 then info = info .. "  -  " .. ns.FormatMoney(e.copper) end
+	b.info:SetText(info)
+	return collapsed
+end
+
+---------------------------------------------------------------------------
 -- Vendor headers: Blizzard's list header (as in the blueprint contents window)
 ---------------------------------------------------------------------------
 local function NewVendor(parent)
@@ -876,16 +930,19 @@ end
 function UI:PrintList()
 	if not BSL.list then return end
 	ns.Print("Missing for " .. BSL.list.code .. ":")
-	local zones, others, unavailable = BSL:GroupedByZone()
+	local expansions, others, unavailable = BSL:GroupedByExpansion()
 	local function PrintGroup(g, indent)
 		print(("%s%s%s|r %s"):format(indent, GOLD, g.title, g.sub and (GREY .. "(" .. g.sub .. ")|r") or ""))
 		for _, row in ipairs(g.rows) do
 			print(("%s  %dx %s  %s"):format(indent, row.missing, row.name or "?", RowCostText(row)))
 		end
 	end
-	for _, z in ipairs(zones) do
-		print("  |cffffffff" .. z.name .. "|r" .. (z.copper > 0 and ("  " .. ns.FormatMoney(z.copper)) or ""))
-		for _, g in ipairs(z.groups) do PrintGroup(g, "    ") end
+	for _, e in ipairs(expansions) do
+		print("  " .. GOLD .. e.name .. "|r" .. (e.copper > 0 and ("  " .. ns.FormatMoney(e.copper)) or ""))
+		for _, z in ipairs(e.zones) do
+			print("    |cffffffff" .. z.name .. "|r" .. (z.copper > 0 and ("  " .. ns.FormatMoney(z.copper)) or ""))
+			for _, g in ipairs(z.groups) do PrintGroup(g, "      ") end
+		end
 	end
 	for _, g in ipairs(others) do PrintGroup(g, "  ") end
 	if #unavailable > 0 then
@@ -1016,7 +1073,8 @@ end
 function UI:RenderList()
 	local list = BSL.list
 	local t = list.totals
-	local zones, others, unavailable = BSL:GroupedByZone()
+	local expansions, others, unavailable, hereExp = BSL:GroupedByExpansion()
+	local zones = expansions -- only used for "anything to show?" checks below
 
 	if #zones == 0 and #others == 0 and #unavailable == 0 then
 		self.y = self.y - 40
@@ -1031,17 +1089,23 @@ function UI:RenderList()
 	if #t.notVendor > 0 then table.insert(notes, GREY .. Plural(#t.notVendor, "item") .. " not from vendors aren't in the total|r") end
 	for _, n in ipairs(notes) do self:AddText(n, "GameFontHighlightSmall", 0, 2) end
 
+	-- Expansion > zone > vendor > items
 	local here = ns.CurrentZone()
-	for i, z in ipairs(zones) do
-		local info = ("%s  -  %s"):format(Plural(#z.groups, "vendor"), Plural(z.pieces, "piece"))
-		if z.copper > 0 then info = info .. "  -  " .. ns.FormatMoney(z.copper) end
-		self:AddBanner(z.name, info, {
-			gap = (i == 1 and #notes == 0) and 0 or 14,
-			tag = z.name == here and (GREEN .. "You are here|r") or nil,
-		})
-		for _, g in ipairs(z.groups) do
-			self:AddVendor(g)
-			for _, row in ipairs(g.rows) do self:AddRow(row) end
+	for ei, e in ipairs(expansions) do
+		local collapsed = self:AddExpansion(e, e.name == hereExp, (ei == 1 and #notes == 0) and 0 or 18)
+		if not collapsed then
+			for zi, z in ipairs(e.zones) do
+				local info = ("%s  -  %s"):format(Plural(#z.groups, "vendor"), Plural(z.pieces, "piece"))
+				if z.copper > 0 then info = info .. "  -  " .. ns.FormatMoney(z.copper) end
+				self:AddBanner(z.name, info, {
+					gap = zi == 1 and 10 or 14,
+					tag = z.name == here and (GREEN .. "You are here|r") or nil,
+				})
+				for _, g in ipairs(z.groups) do
+					self:AddVendor(g)
+					for _, row in ipairs(g.rows) do self:AddRow(row) end
+				end
+			end
 		end
 	end
 

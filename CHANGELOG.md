@@ -3,6 +3,12 @@
 Version numbers: the last number goes up for fixes, the middle number for new features.
 Bump `## Version:` in `BlueprintShoppingList.toc` to match the newest entry here.
 
+## 1.13.0
+- The shopping list is grouped by expansion, then zone, then vendor. The expansion you're in comes first, then newest to oldest, with Player Housing neighborhoods at the top.
+- Click an expansion header to fold or unfold it. Your choice is remembered.
+- Expansions come from each zone's continent in the game's map tree, plus a list of zones on the old continents that belong to later expansions (Midnight's Quel'Thalas, Cataclysm's zones and so on).
+- `/bsl print` uses the same grouping.
+
 ## 1.12.0
 - Clicking a vendor bar now targets that vendor, puts the blue square raid marker on them, pings them and places the map pin, in both the full window and the mini tracker. Right-click a bar for the pin only.
 - Removed the separate Target button. The keybind (Key Bindings > AddOns) still targets, marks and pings the chosen vendor.

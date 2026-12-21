@@ -16,7 +16,7 @@ A round minimap button with the Icy Cabin Burrow icon. Click it to open or close
 
 ### What the window shows
 - **Summary card** (always visible): how many pieces are left, a progress bar, the total cost of what's missing, and whether you can afford it.
-- **Shopping list** tab: missing decor and dyes grouped by zone, then by vendor within each zone. Each zone and vendor has its own subtotal, and the zone you're in is listed first. Items that aren't sold by a vendor (crafted, drops, quests, achievements) get their own section. If Auctionator or TSM is installed, they're priced from the Auction House.
+- **Shopping list** tab: missing decor and dyes grouped by expansion (click a header to fold it), then zone, then vendor. Each zone and vendor has its own subtotal, and the zone you're in is listed first. Items that aren't sold by a vendor (crafted, drops, quests, achievements) get their own section. If Auctionator or TSM is installed, they're priced from the Auction House.
 - **Requirements** tab: placement budget bars, anything that blocks the import, vendor requirements (reputation, renown, endeavor milestones) with a tick or cross, and rooms, fixtures or house styles you still need to unlock. A red dot on the tab means something isn't met yet.
 - **Already have** tab: everything in the blueprint you already own or have unlocked.
 - **Ignored** tab: items you've chosen to skip. Hover a row on the shopping list and click the **X** to ignore it, or the arrow on the Ignored tab to bring it back. Ignored items are left out of the totals, the mini tracker, Track missing decor and the vendor Buy button. Ignoring applies to every blueprint you load. `/bsl unignore` clears them all.

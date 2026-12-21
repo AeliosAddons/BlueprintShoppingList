@@ -267,6 +267,13 @@ local function IsCity(info)
 end
 ns.IsCityMap = IsCity
 
+-- Looks up a map by its name (e.g. "Ardenweald").
+function ns.MapByName(name)
+	if not name then return nil end
+	if not mapByName then BuildMapIndex() end
+	return mapByName and mapByName[name:lower()]
+end
+
 -- Returns mapID, name of the top-level zone a map belongs to, or the city it's in.
 function ns.TopZone(mapID)
 	local info = mapID and C_Map.GetMapInfo(mapID)

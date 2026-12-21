@@ -3,6 +3,10 @@
 Version numbers: the last number goes up for fixes, the middle number for new features.
 Bump `## Version:` in `BlueprintShoppingList.toc` to match the newest entry here.
 
+## 1.18.2
+- The minimized window now matches your zone by name. Your expansion is only used to choose when two zones share a name, like Shadowmoon Valley. Before, it also had to agree on the expansion, and it said "Nothing to buy in this zone" whenever it couldn't work out where you were.
+- Zones that Blizzard files straight under Azeroth, such as Mechagon Island and Nazjatar, now get the right expansion. They previously got none, which caused the problem above on Mechagon Island.
+
 ## 1.18.1
 - A vendor's expansion now goes by where the vendor stands, not by Blizzard's expansion tag on the decor they sell. Firetender Zab'ni put The Coiled Isle under Battle for Azeroth, because his items are tagged that way, as well as under Midnight. The tags are now used only when the zone name can't settle it (two zones are called Shadowmoon Valley, for example).
 - The Coiled Isle is listed as a Midnight zone.

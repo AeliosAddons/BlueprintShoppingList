@@ -128,13 +128,18 @@ function ns.ExpansionOfMap(mapID)
 	local info = mapID and C_Map.GetMapInfo(mapID)
 	local zoneName, continentName
 	local guard = 0
+	local listed -- the first map on the way up that's in the zone list (Rustbolt -> Mechagon Island)
 	while info and guard < 10 do
 		guard = guard + 1
 		if info.mapType == CONTINENT then continentName = info.name; break end
+		-- Some zones hang straight off Azeroth (Mechagon Island, Nazjatar): stop at the world.
+		if (info.mapType or 0) < CONTINENT then break end
 		zoneName = info.name -- ends as the map just below the continent
+		if not listed and BY_ZONE[info.name:lower()] then listed = info.name end
 		if not info.parentMapID or info.parentMapID == 0 then break end
 		info = C_Map.GetMapInfo(info.parentMapID)
 	end
+	if listed and not continentName then return BY_ZONE[listed:lower()] end
 	local c = continentName and continentName:lower()
 	-- The zone list wins: on the old continents (which mix expansions), and anywhere
 	-- else a zone sits under another expansion's continent (The Coiled Isle).

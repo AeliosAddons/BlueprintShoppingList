@@ -232,10 +232,22 @@ function UI:RefreshMini()
 	else
 		-- Match on expansion as well as name: Shadowmoon Valley exists in Outland and Draenor.
 		local expansions, _, _, hereExp = BSL:GroupedByExpansion()
-		local zone, elsewhere, elsewhereZones = nil, 0, 0
+		-- Every zone with your zone's name; the expansion only breaks a tie.
+		local matches = {}
 		for _, e in ipairs(expansions) do
 			for _, z in ipairs(e.zones) do
-				if z.name == here and e.name == hereExp then zone = z else
+				if z.name == here then table.insert(matches, { z = z, exp = e.name }) end
+			end
+		end
+		local zone
+		if #matches == 1 then zone = matches[1].z
+		else
+			for _, mt in ipairs(matches) do if mt.exp == hereExp then zone = mt.z end end
+		end
+		local elsewhere, elsewhereZones = 0, 0
+		for _, e in ipairs(expansions) do
+			for _, z in ipairs(e.zones) do
+				if z ~= zone then
 					elsewhere = elsewhere + z.pieces
 					elsewhereZones = elsewhereZones + 1
 				end

@@ -58,16 +58,22 @@ function Live:Apply(list)
 		if row.type == CT.Decor then
 			local serverMissing = row.serverMissing or row.missing
 			local ci = C_HousingCatalog.GetCatalogEntryInfoByRecordID(DECOR_ENTRY, row.id)
-			if ci and row.baseOwned then
+			-- During a loading screen the catalog can answer with nothing (or zeros). Then keep
+			-- what we had, instead of snapping back to the old count and "re-gaining" it after.
+			if not ci or ((ci.totalNumStored or 0) + (ci.remainingRedeemable or 0) + (ci.totalNumPlaced or 0)) == 0 and (row.baseOwned or 0) > 0 then
+				serverMissing = nil
+			elseif row.baseOwned then
 				row.stored = (ci.totalNumStored or 0) + (ci.remainingRedeemable or 0)
 				row.placed = ci.totalNumPlaced or 0
 				local gained = (row.stored + row.placed) - row.baseOwned
 				serverMissing = math.max(0, math.min(row.total, (row.serverMissing or 0) - gained))
 			end
-			row.inBag = (ns.db.settings.countBags ~= false) and (bags[row.id] or 0) or 0
-			-- Pieces in your bags count as owned: you don't need to buy them.
-			row.missing = math.max(0, serverMissing - row.inBag)
-			row.have = row.total - row.missing
+			if serverMissing then
+				row.inBag = (ns.db.settings.countBags ~= false) and (bags[row.id] or 0) or 0
+				-- Pieces in your bags count as owned: you don't need to buy them.
+				row.missing = math.max(0, serverMissing - row.inBag)
+				row.have = row.total - row.missing
+			end
 		elseif row.type == CT.Dye then
 			-- Dyes are normal items, so the server already counted the ones you had.
 			local now = ns.ItemCount(row.id)
@@ -84,6 +90,24 @@ end
 ---------------------------------------------------------------------------
 local applyPending = false
 local resyncTimer
+local quietUntil = 0          -- no chat messages until then (after a loading screen)
+local peak, peakList = {}, nil -- the most of each piece we've already told you about
+
+-- True only the first time you reach a new count of a piece, so counts that dip and
+-- come back (loading screens, moving decor around) don't get announced again.
+local function IsNewHigh(row)
+	local code = BSL.list and BSL.list.code
+	if peakList ~= code then peak, peakList = {}, code end
+	local key = row.key or row.name
+	if not key then return false end
+	local best = peak[key]
+	if best == nil or row.have > best then
+		peak[key] = row.have
+		return best ~= nil
+	end
+	return false
+end
+Live.IsNewHigh = IsNewHigh
 
 local function BlizzardBlueprintWindowOpen()
 	-- Asking the server for contents would cancel a request Blizzard's own blueprint window made.
@@ -115,12 +139,15 @@ local function QueueApply(resync)
 	C_Timer.After(0.3, function()
 		applyPending = false
 		if not BSL.list then return end
+		for _, row in ipairs(BSL.list.buyable) do IsNewHigh(row) end -- remember where we start
 		local before = {}
 		for i, row in ipairs(BSL.list.buyable) do before[i] = row.missing end
 		Live:Apply()
-		-- Say when something on the list gets ticked off.
+		-- Say when something on the list gets ticked off (only real progress, never after a loading screen).
+		local quiet = GetTime() < quietUntil or ns.db.settings.liveMessages == false
 		for i, row in ipairs(BSL.list.buyable) do
-			if (before[i] or 0) > 0 and row.missing < before[i] and not row.ignored and ns.db.settings.liveMessages ~= false then
+			local isNew = IsNewHigh(row)
+			if not quiet and isNew and (before[i] or 0) > 0 and row.missing < before[i] and not row.ignored then
 				local done = row.missing == 0
 				ns.Print(("%s %s(%d / %d)|r%s"):format(row.name or "?", done and "|cff5ce65c" or "|cffffd100", row.have, row.total, done and " - done!" or ""))
 			end
@@ -144,8 +171,14 @@ for _, e in ipairs(HOUSING_EVENTS) do
 	pcall(f.RegisterEvent, f, e) -- pcall in case Blizzard renames one
 end
 f:RegisterEvent("BAG_UPDATE_DELAYED")
+f:RegisterEvent("PLAYER_ENTERING_WORLD")
+f:RegisterEvent("LOADING_SCREEN_ENABLED")
 f:SetScript("OnEvent", function(_, event)
-	if event == "BAG_UPDATE_DELAYED" then
+	if event == "PLAYER_ENTERING_WORLD" or event == "LOADING_SCREEN_ENABLED" then
+		-- Teleports and zoning reshuffle bags and storage; update quietly for a bit.
+		quietUntil = GetTime() + 10
+		return
+	elseif event == "BAG_UPDATE_DELAYED" then
 		QueueApply(false)
 	else
 		QueueApply(true)

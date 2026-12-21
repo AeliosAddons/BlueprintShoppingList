@@ -3,6 +3,13 @@
 Version numbers: the last number goes up for fixes, the middle number for new features.
 Bump `## Version:` in `BlueprintShoppingList.toc` to match the newest entry here.
 
+## 1.19.3
+- Much less chat spam. Teleports and loading screens no longer repeat "Item (x / y)" for everything on your list:
+  - During a loading screen the game briefly reports your house chest as empty. That's now ignored instead of being treated as losing everything, then regaining it.
+  - No progress messages for 10 seconds after a loading screen.
+  - A piece is only announced when you reach a new count of it, so counts that dip and come back stay quiet.
+- To turn progress messages off completely, untick "Chat message when an item is ticked off" in the addon's options.
+
 ## 1.19.2
 - More endeavor vendors are recognized. When their endeavor isn't the one running in your neighborhood, their decor goes under Temporarily Unavailable:
   - Hesta Forlath (Artistic Aid);

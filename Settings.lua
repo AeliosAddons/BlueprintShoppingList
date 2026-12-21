@@ -25,6 +25,7 @@ local MARKERS = {
 }
 
 function ns.ApplyDefaults()
+	if not (ns.db and ns.db.settings) then return end
 	local s = ns.db.settings
 	-- Carry over the older on/off switches.
 	if s.markTarget == false and s.raidMarker == nil then s.raidMarker = 0 end

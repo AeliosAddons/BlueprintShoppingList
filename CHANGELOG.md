@@ -3,6 +3,10 @@
 Version numbers: the last number goes up for fixes, the middle number for new features.
 Bump `## Version:` in `BlueprintShoppingList.toc` to match the newest entry here.
 
+## 1.14.1
+- Fixed Lua errors after 1.14.0 ("attempt to index field 'db'", e.g. when opening a vendor). The new options code ran before the saved data was loaded, so the addon never finished setting up.
+- Added `tests/load_test.lua`, which loads the addon in TOC order like the game does, to catch this kind of problem.
+
 ## 1.14.0
 - New map icon on each vendor bar, a cleaner pin with a divider, as its own button: click it to put the map pin on the vendor and open the world map there. Clicking the rest of the bar still targets, marks and pings.
 - New options panel (Options > AddOns > Blueprint Shopping List, the gear button in the window, Shift-click the minimap button, or `/bsl settings`):

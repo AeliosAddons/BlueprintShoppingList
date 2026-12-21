@@ -24,9 +24,9 @@ local function InitDB()
 	db.vendors = db.vendors or {}     -- [key] = { [vendorKey] = record }  (learned at merchants)
 	db.recent = db.recent or {}       -- recent share codes, newest first
 	db.settings = db.settings or { showOwned = false, useAuctionPrices = true }
-	db.ignored = db.ignored or {}
-	if ns.ApplyDefaults then ns.ApplyDefaults() end     -- [key] = true: items you've chosen not to buy (all blueprints)
-	ns.db = db
+	db.ignored = db.ignored or {}     -- [key] = true: items you've chosen not to buy (all blueprints)
+	ns.db = db                        -- must be set before anything below reads ns.db
+	if ns.ApplyDefaults then ns.ApplyDefaults() end
 end
 
 ---------------------------------------------------------------------------

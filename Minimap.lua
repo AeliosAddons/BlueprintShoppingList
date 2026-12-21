@@ -63,7 +63,7 @@ local function OnClick(_, mouse)
 	end
 	UI:Toggle()
 	local open = (UI.frame and UI.frame:IsShown()) or (UI.mini and UI.mini:IsShown())
-	if open and not BSL.list and ns.db.recent[1] then BSL:Load(ns.db.recent[1]) end
+	if open and not BSL.list then BSL:Reload() end
 end
 
 local function Create()

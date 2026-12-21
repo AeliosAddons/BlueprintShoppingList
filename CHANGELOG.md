@@ -3,6 +3,15 @@
 Version numbers: the last number goes up for fixes, the middle number for new features.
 Bump `## Version:` in `BlueprintShoppingList.toc` to match the newest entry here.
 
+## 1.19.0
+- **Saved blueprints.** Load a blueprint and choose "Save this blueprint..." from the new menu at the top right (or type `/bsl save <name>`) to keep it under a name. Pick any saved blueprint from the same menu to switch to its shopping list. The addon reopens the last list you looked at.
+- **All saved blueprints, combined.** With two or more saved, choose "All saved blueprints" (or type `/bsl all`) for one shopping list covering every house:
+  - Decor and dye amounts add up across blueprints: one blueprint using 3 lamps and another using 4 means 7 needed.
+  - Rooms and house styles count once.
+  - An item's tooltip shows which blueprints use it, and how many each.
+- "Manage saved blueprints" in the menu lets you rename or remove a blueprint, copy its code, or leave it out of the combined list.
+- The mini tracker, Auction House list, vendor Buy button and Learn decor button all work from whichever list you have open, including the combined one.
+
 ## 1.18.2
 - The minimized window now matches your zone by name. Your expansion is only used to choose when two zones share a name, like Shadowmoon Valley. Before, it also had to agree on the expansion, and it said "Nothing to buy in this zone" whenever it couldn't work out where you were.
 - Zones that Blizzard files straight under Azeroth, such as Mechagon Island and Nazjatar, now get the right expansion. They previously got none, which caused the problem above on Mechagon Island.

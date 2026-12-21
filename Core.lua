@@ -548,9 +548,12 @@ function BSL:Load(input, silent)
 		if not silent then ns.Print("That doesn't look like a valid blueprint code.") end
 		return false
 	end
+	if self.combine and silent then return true end -- a combined load is running; it'll refresh everything
+	self.combine = nil
 	self.pendingCode = code
 	self.silent = silent and true or nil
 	if not silent then
+		ns.db.view = code
 		self.status = "Loading blueprint " .. code .. " ..."
 		if ns.UI then ns.UI:Refresh() end
 	end
@@ -565,7 +568,11 @@ function BSL:Load(input, silent)
 end
 
 function BSL:Reload(silent)
-	if self.list then self:Load(self.list.code, silent)
+	if self.combine then return end -- already loading the combined list
+	if self.list then
+		if self.list.combined then self:LoadCombined(silent) else self:Load(self.list.code, silent) end
+	elseif ns.db.view == "*" then self:LoadCombined(silent)
+	elseif ns.db.view then self:Load(ns.db.view, silent)
 	elseif ns.db.recent[1] then self:Load(ns.db.recent[1], silent) end
 end
 
@@ -608,7 +615,10 @@ function BSL:Build(info)
 		unmet = DecodeFlags(info.unmetRequirementFlags),
 		blocking = DecodeFlags(info.blockingRequirementFlags),
 		hasHouse = info.targetHouseGUID ~= nil,
+		combined = info.combined,
+		names = info.names,            -- combined: the blueprints in it
 	}
+	list.name = info.combined and "All saved blueprints" or (ns.Blueprints and ns.Blueprints:NameFor(info.shareCode))
 
 	local function AddBudgets(map, where)
 		for budgetType, b in pairs(map or {}) do
@@ -630,6 +640,7 @@ function BSL:Build(info)
 				type = ct, id = e.recordID, name = e.name,
 				total = e.total or 0, missing = e.numMissing or 0,
 				invalid = e.invalid, tooltip = e.tooltip,
+				usedBy = e.usedBy,             -- combined: { {name, count}, ... }
 			}
 			if ct == CT.Decor then
 				row.key = "d:" .. e.recordID
@@ -943,6 +954,10 @@ BSL:SetScript("OnEvent", function(self, event, ...)
 	elseif event == "HOUSING_BLUEPRINT_CONTENTS_RECEIVED" then
 		local info = ...
 		if not info then return end
+		if self.combine then
+			if info.shareCode == self.pendingCode then self.pendingCode = nil; self:CombinePart(info) end
+			return
+		end
 		-- Ignore contents the Blizzard import window asked for, unless it's what we asked for.
 		if self.pendingCode and info.shareCode ~= self.pendingCode then return end
 		if not self.pendingCode and not (self.list and self.list.code == info.shareCode) then return end
@@ -956,6 +971,10 @@ BSL:SetScript("OnEvent", function(self, event, ...)
 		end
 	elseif event == "HOUSING_BLUEPRINT_CONTENTS_FAILURE" then
 		local code, result = ...
+		if self.combine then
+			if code == self.pendingCode then self.pendingCode = nil; self:CombinePart(nil, code) end
+			return
+		end
 		if self.pendingCode and code == self.pendingCode then
 			self.pendingCode = nil
 			if self.silent then self.silent = nil; return end

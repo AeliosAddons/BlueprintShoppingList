@@ -185,6 +185,15 @@ function UI:Create()
 	refresh:SetScript("OnClick", function() BSL:Reload() end)
 	Tooltip(refresh, "Refresh", "Ask the game again what you own and what's missing. The list also updates on its own.")
 
+	-- Saved blueprints picker
+	local dd = CreateFrame("DropdownButton", nil, f, "WowStyle1DropdownTemplate")
+	dd:SetPoint("LEFT", refresh, "RIGHT", 10, 0)
+	dd:SetPoint("RIGHT", f, "RIGHT", -20, 0)
+	dd:SetHeight(24)
+	dd:SetDefaultText("Saved blueprints")
+	dd:SetupMenu(function(_, root) UI:BlueprintMenu(root) end)
+	self.picker = dd
+
 	-- Summary panel
 	local card = CreateFrame("Frame", nil, f)
 	card:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -80)
@@ -294,7 +303,7 @@ function UI:Show()
 	if ns.db.settings.minimized then return self:ShowMini() end
 	self:Create()
 	if self.mini then self.mini:Hide() end
-	if BSL.list and self.editBox:GetText() == "" then self.editBox:SetText(BSL.list.code) end
+	if BSL.list and not BSL.list.combined and self.editBox:GetText() == "" then self.editBox:SetText(BSL.list.code) end
 	self.frame:Show()
 	if ns.Nav then
 		ns.Nav:CreateTargetButton()
@@ -883,6 +892,11 @@ function UI:RowTooltip(b)
 		end
 	end
 	if row.missing > 0 then GameTooltip:AddDoubleLine("Missing", row.missing, 1, 0.82, 0, 1, 0.25, 0.25) end
+	if row.usedBy and #row.usedBy > 0 then
+		GameTooltip:AddLine(" ")
+		GameTooltip:AddLine("Used in", 1, 0.82, 0)
+		for _, u in ipairs(row.usedBy) do GameTooltip:AddDoubleLine("  " .. u.name, u.count, 1, 1, 1, 1, 1, 1) end
+	end
 	if row.placed and row.placed > 0 then GameTooltip:AddDoubleLine("Placed elsewhere", row.placed, 1, 0.82, 0, 0.7, 0.7, 0.7) end
 	if row.placementCost and row.placementCost > 0 then GameTooltip:AddDoubleLine("Budget per piece", row.placementCost, 1, 0.82, 0, 1, 1, 1) end
 	if row.tooltip and row.tooltip ~= "" then GameTooltip:AddLine(row.tooltip, 1, 0.25, 0.25, true) end
@@ -1130,7 +1144,9 @@ function UI:RenderEmpty()
 	self:AddText(WHITE .. "Paste a Housing Blueprint code above|r", "GameFontNormalLarge", 0, 0):SetJustifyH("CENTER")
 	self:AddText(GREY .. "or Alt-click a blueprint link in chat, or type /bsl <code>|r", "GameFontHighlight", 0, 8):SetJustifyH("CENTER")
 	self:AddText(GREY .. "Tip: open each vendor once and the addon remembers its exact prices and requirements.|r", "GameFontHighlightSmall", 0, 24):SetJustifyH("CENTER")
-	if ns.db.recent[1] then
+	if #ns.Blueprints:All() > 0 then
+		self:AddText(GREY .. "Or pick one of your saved blueprints from the menu at the top right.|r", "GameFontDisableSmall", 0, 12):SetJustifyH("CENTER")
+	elseif ns.db.recent[1] then
 		self:AddText(GREY .. "Last list: " .. ns.db.recent[1] .. "|r", "GameFontDisableSmall", 0, 12):SetJustifyH("CENTER")
 	end
 end
@@ -1293,6 +1309,7 @@ function UI:Refresh()
 	self.content:SetWidth(self.scroll:GetWidth())
 
 	self:UpdateCard()
+	self:UpdatePicker()
 	local reqs = self:CollectReqs()
 	local tab = self:UpdateTabs(reqs)
 
@@ -1340,7 +1357,7 @@ SlashCmdList.BLUEPRINTSHOPPINGLIST = function(msg)
 	if cmd == "" then
 		UI:Toggle()
 		local open = UI.frame:IsShown() or (UI.mini and UI.mini:IsShown())
-		if open and not BSL.list and ns.db.recent[1] then BSL:Load(ns.db.recent[1]) end
+		if open and not BSL.list then BSL:Reload() end
 	elseif cmd == "mark" then
 		ns.db.settings.raidMarker = (tonumber(ns.db.settings.raidMarker) or 6) > 0 and 0 or 6
 		ns.Print("Raid marker on targeted vendors: " .. (ns.db.settings.raidMarker > 0 and "on (blue square)" or "off"))
@@ -1349,6 +1366,14 @@ SlashCmdList.BLUEPRINTSHOPPINGLIST = function(msg)
 		ns.db.settings.pingTarget = ns.db.settings.pingTarget == false
 		ns.Print("Ping targeted vendors: " .. (ns.db.settings.pingTarget and "on" or "off"))
 		if ns.Nav then ns.Nav:ApplyTarget() end
+	elseif cmd == "save" or cmd:match("^save%s") then
+		local name = strtrim(msg):match("^%S+%s+(.+)$")
+		if BSL.list and not BSL.list.combined then
+			if name then ns.Blueprints:Save(BSL.list.code, name); BSL.list.name = ns.Blueprints:NameFor(BSL.list.code); UI:Refresh()
+			else UI:SaveCurrent() end
+		else ns.Print("Load a blueprint first, then /bsl save <name>.") end
+	elseif cmd == "all" or cmd == "combined" then
+		BSL:LoadCombined()
 	elseif cmd == "learn" then
 		if ns.Learn then ns.Learn:Show() end
 	elseif cmd == "ah" or cmd == "auction" then
@@ -1380,10 +1405,125 @@ SlashCmdList.BLUEPRINTSHOPPINGLIST = function(msg)
 		ns.Print("Forgot all saved vendor prices.")
 		BSL:Recompute()
 	elseif cmd == "help" then
-		ns.Print("/bsl - open the window   /bsl <code> - load a blueprint   /bsl settings   /bsl ah (Auction House list)   /bsl learn (learn decor in your bags)   /bsl mini / max   /bsl minimap (show/hide the minimap button)   /bsl mark, /bsl ping (turn the marker or ping on/off)   /bsl refresh   /bsl pin (map pin on the selected vendor)   /bsl print   /bsl unignore (clear ignored items)   /bsl forget (clear saved vendor prices)")
+		ns.Print("/bsl - open the window   /bsl <code> - load a blueprint   /bsl settings   /bsl save <name>   /bsl all (all saved blueprints combined)   /bsl ah (Auction House list)   /bsl learn (learn decor in your bags)   /bsl mini / max   /bsl minimap (show/hide the minimap button)   /bsl mark, /bsl ping (turn the marker or ping on/off)   /bsl refresh   /bsl pin (map pin on the selected vendor)   /bsl print   /bsl unignore (clear ignored items)   /bsl forget (clear saved vendor prices)")
 	else
 		UI:Show()
 		UI.editBox:SetText(msg)
 		BSL:Load(msg)
 	end
+end
+
+---------------------------------------------------------------------------
+-- Saved blueprints: picker menu and name prompts
+---------------------------------------------------------------------------
+StaticPopupDialogs["BLUEPRINTSHOPPINGLIST_NAME"] = {
+	text = "%s",
+	button1 = ACCEPT or "Accept",
+	button2 = CANCEL or "Cancel",
+	hasEditBox = true,
+	maxLetters = 48,
+	timeout = 0,
+	whileDead = true,
+	hideOnEscape = true,
+	OnShow = function(self, data)
+		local eb = self.EditBox or self.editBox or (self.GetEditBox and self:GetEditBox())
+		if eb then eb:SetText(data and data.default or ""); eb:HighlightText(); eb:SetFocus() end
+	end,
+	OnAccept = function(self, data)
+		local eb = self.EditBox or self.editBox or (self.GetEditBox and self:GetEditBox())
+		if data and data.fn and eb then data.fn(eb:GetText()) end
+	end,
+	EditBoxOnEnterPressed = function(self, data)
+		local parent = self:GetParent()
+		if data and data.fn then data.fn(self:GetText()) end
+		parent:Hide()
+	end,
+	EditBoxOnEscapePressed = function(self) self:GetParent():Hide() end,
+}
+
+StaticPopupDialogs["BLUEPRINTSHOPPINGLIST_DELETE"] = {
+	text = "Remove \"%s\" from your saved blueprints?",
+	button1 = YES or "Yes",
+	button2 = NO or "No",
+	timeout = 0,
+	whileDead = true,
+	hideOnEscape = true,
+	OnAccept = function(self, data) if data then ns.Blueprints:Delete(data) end end,
+}
+
+function UI:AskName(prompt, default, fn)
+	StaticPopup_Show("BLUEPRINTSHOPPINGLIST_NAME", prompt, nil, { default = default, fn = fn })
+end
+
+function UI:SaveCurrent()
+	local list = BSL.list
+	if not list or list.combined then
+		ns.Print("Load a blueprint first, then save it.")
+		return
+	end
+	local BP = ns.Blueprints
+	local existing = BP:Find(list.code)
+	self:AskName("Name this blueprint:", existing and existing.name or ("Blueprint " .. (#BP:All() + 1)), function(name)
+		BP:Save(list.code, name)
+		list.name = BP:NameFor(list.code)
+		UI:Refresh()
+	end)
+end
+
+function UI:BlueprintMenu(root)
+	local BP = ns.Blueprints
+	local list = BSL.list
+	local current = list and (list.combined and BP.ALL or list.code)
+	local saved = BP:All()
+
+	root:CreateTitle("Saved blueprints")
+	if #saved == 0 then
+		root:CreateButton(GREY .. "None yet. Load one, then save it below.|r", function() end):SetEnabled(false)
+	end
+	for _, bp in ipairs(saved) do
+		local code = bp.code
+		root:CreateRadio(bp.name, function() return current == code end, function() BSL:Load(code) end)
+	end
+	if #saved >= 2 then
+		root:CreateDivider()
+		root:CreateRadio("All saved blueprints (combined)", function() return current == BP.ALL end, function() BSL:LoadCombined() end)
+	end
+
+	root:CreateDivider()
+	if list and not list.combined then
+		root:CreateButton(BP:Find(list.code) and "Rename this blueprint..." or "Save this blueprint...", function() UI:SaveCurrent() end)
+	end
+	if #saved > 0 then
+		local manage = root:CreateButton("Manage saved blueprints")
+		for _, bp in ipairs(saved) do
+			local code = bp.code
+			local sub = manage:CreateButton(bp.name)
+			sub:CreateButton("Rename...", function()
+				UI:AskName("New name for \"" .. bp.name .. "\":", bp.name, function(name) BP:Rename(code, name) end)
+			end)
+			sub:CreateCheckbox("Include in \"All saved blueprints\"", function() return bp.inAll ~= false end,
+				function() BP:SetInAll(code, bp.inAll == false) end)
+			sub:CreateButton("Copy code", function()
+				if UI.editBox then UI.editBox:SetText(code); UI.editBox:SetFocus(); UI.editBox:HighlightText() end
+			end)
+			sub:CreateButton(RED .. "Remove|r", function()
+				StaticPopup_Show("BLUEPRINTSHOPPINGLIST_DELETE", bp.name, nil, code)
+			end)
+		end
+	end
+end
+
+-- Window title and picker text follow the list you're looking at.
+function UI:UpdatePicker()
+	local list = BSL.list
+	local name = list and list.name
+	self.frame.title:SetText(name and ("Blueprint Shopping List  -  " .. name) or "Blueprint Shopping List")
+	if self.picker then
+		local text = "Saved blueprints"
+		if list and list.combined then text = "All saved blueprints"
+		elseif list and not name then text = GREY .. "Not saved|r" end
+		self.picker:SetDefaultText(text)
+		if self.picker.GenerateMenu then self.picker:GenerateMenu() end
+	end
+	if list and list.combined and self.editBox and not self.editBox:HasFocus() then self.editBox:SetText("") end
 end

@@ -3,6 +3,12 @@
 Version numbers: the last number goes up for fixes, the middle number for new features.
 Bump `## Version:` in `BlueprintShoppingList.toc` to match the newest entry here.
 
+## 1.16.2
+- Fixed map pins for vendors who stand in both neighborhoods under the same name (e.g. Argan Hammerfist). Blizzard's tracking could point at the Razorwind Shores copy while the vendor on your list was in Founder's Point.
+  - Pins from tracking are only used when they're in the vendor's own zone.
+  - Otherwise the map opens on the right zone and chat says to open the vendor once there for an exact pin.
+- Saved vendor spots are now stored per vendor and zone. The same NPC in two places no longer shares one spot.
+
 ## 1.16.1
 - Back to the plain map icon (from 1.14.2) on vendor bars. The gold pin still showed a plus sign.
 

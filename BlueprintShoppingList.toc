@@ -2,7 +2,7 @@
 ## Title: Blueprint Shopping List
 ## Notes: Turns a Housing Blueprint code into a shopping list: what you own, what's missing, where to buy it, what it costs and what you need to unlock.
 ## Author: AeliosAddons
-## Version: 1.16.1
+## Version: 1.16.2
 ## SavedVariables: BlueprintShoppingListDB
 ## IconTexture: Interface\Icons\INV_Misc_Note_05
 ## AllowLoadGameType: standard

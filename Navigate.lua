@@ -115,29 +115,48 @@ function Nav:FindLocation(group, callback)
 		return
 	end
 	ns.db.locations = ns.db.locations or {}
-	local saved = group.title and ns.db.locations[group.title]
+	-- Saved spots are per vendor and zone (the same NPC can be in both neighborhoods).
+	local saved = group.title and ns.db.locations[group.title .. "|" .. (group.zone or "")]
 	if saved and saved.source == "visit" then
 		callback(saved.map, saved.x, saved.y, "visit")
 		return
+	end
+
+	-- Does a map belong to this vendor's zone? (Unknown zone: accept anything.)
+	local function InGroupZone(mapID)
+		if not group.zone or group.zone == "Unknown zone" then return true end
+		local _, top = ns.TopZone(mapID)
+		local info = C_Map.GetMapInfo(mapID)
+		for _, n in ipairs({ top, info and info.name }) do
+			if n and (SameName(n, group.zone) or (group.sub and SameName(n, group.sub))) then return true end
+		end
+		return false
 	end
 	local candidates = {}
 	for _, row in ipairs(group.rows or {}) do
 		if row.type == CT.Decor then table.insert(candidates, row.id) end
 	end
-	local i, fallback = 0, nil
+	local i, fallback, elsewhere = 0, nil, nil
 	local function Next()
 		i = i + 1
 		local decorID = candidates[i]
 		if not decorID or i > 6 then
 			if fallback then callback(fallback[1], fallback[2], fallback[3], "nearest", fallback[4])
+			elseif elsewhere then callback(nil, nil, nil, "elsewhere", elsewhere)
 			else callback(nil) end
 			return
 		end
 		LocationFromTracking(decorID, function(mapID, x, y, vendorName)
-			if mapID and (not vendorName or SameName(vendorName, group.title)) then
+			local nameOK = mapID and (not vendorName or SameName(vendorName, group.title))
+			if nameOK and InGroupZone(mapID) then
 				callback(mapID, x, y, "tracking")
+			elseif nameOK then
+				-- Right vendor, wrong place (e.g. their twin in the other neighborhood).
+				local _, top = ns.TopZone(mapID)
+				elsewhere = elsewhere or top
+				Next()
 			else
-				if mapID and not fallback then fallback = { mapID, x, y, vendorName } end
+				if mapID and InGroupZone(mapID) and not fallback then fallback = { mapID, x, y, vendorName } end
 				Next()
 			end
 		end)
@@ -164,11 +183,34 @@ local function PlacePin(mapID, x, y, label, how, otherVendor)
 	return placedMap
 end
 
+local function ElsewhereMessage(group, where)
+	ns.Print(("Blizzard only knows where %s is in %s, not in %s. Open them once in %s and the pin will be exact."):format(
+		group.title or "that vendor", where or "another zone", group.zone or "this zone", group.zone or "this zone"))
+end
+
+-- Opens the world map on a zone by name (when there's no exact spot to pin).
+local function OpenZoneMap(zoneName)
+	if InCombatLockdown() or not zoneName then return end
+	local m = ns.MapByName and ns.MapByName(zoneName)
+	-- If you're standing in that zone, your own map is the right one.
+	local here = C_Map.GetBestMapForUnit("player")
+	local _, hereTop = ns.TopZone(here)
+	local mapID = (hereTop and SameName(hereTop, zoneName)) and select(1, ns.TopZone(here)) or (m and m.mapID)
+	if not mapID then return end
+	if OpenWorldMap then OpenWorldMap(mapID)
+	elseif WorldMapFrame then
+		if not WorldMapFrame:IsShown() and ToggleWorldMap then ToggleWorldMap() end
+		WorldMapFrame:SetMapID(mapID)
+	end
+end
+
 function Nav:PinGroup(group)
 	if not group then return end
 	self:FindLocation(group, function(mapID, x, y, how, otherVendor)
 		if mapID then
 			PlacePin(mapID, x, y, group.title, how, otherVendor)
+		elseif how == "elsewhere" then
+			ElsewhereMessage(group, otherVendor)
 		else
 			ns.Print(("Couldn't find where %s is. Open that vendor once and the addon will remember the spot."):format(group.title or "that vendor"))
 		end
@@ -180,7 +222,12 @@ function Nav:ShowOnMap(group)
 	if not group then return end
 	self:FindLocation(group, function(mapID, x, y, how, otherVendor)
 		if not mapID then
-			ns.Print(("Couldn't find where %s is. Open that vendor once and the addon will remember the spot."):format(group.title or "that vendor"))
+			if how == "elsewhere" then
+				ElsewhereMessage(group, otherVendor)
+				OpenZoneMap(group.zone)   -- at least show the right zone
+			else
+				ns.Print(("Couldn't find where %s is. Open that vendor once and the addon will remember the spot."):format(group.title or "that vendor"))
+			end
 			return
 		end
 		local shownMap = PlacePin(mapID, x, y, group.title, how, otherVendor)
@@ -201,7 +248,8 @@ end
 -- Pin for a single row: uses the row's own vendor.
 function Nav:PinRow(row)
 	local src = row.source or {}
-	self:PinGroup({ title = src.vendor or row.name, map = src.map, x = src.x, y = src.y, rows = { row } })
+	self:PinGroup({ title = src.vendor or row.name, zone = src.mainZone, sub = src.subZone,
+		map = src.map, x = src.x, y = src.y, rows = { row } })
 end
 
 ---------------------------------------------------------------------------

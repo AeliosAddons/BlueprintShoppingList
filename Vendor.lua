@@ -59,7 +59,10 @@ function ns.ScanMerchant()
 	local vendorKey = npcID and ("npc:" .. npcID) or ("name:" .. vendor)
 	if mapID and x and y then
 		ns.db.locations = ns.db.locations or {}
-		ns.db.locations[vendor] = { map = mapID, x = x, y = y, source = "visit" }
+		-- Keyed by vendor AND zone: the same NPC can stand in both neighborhoods.
+		local _, savedZone = ns.TopZone(mapID)
+		savedZone = savedZone or zone
+		ns.db.locations[vendor .. "|" .. savedZone] = { map = mapID, x = x, y = y, source = "visit", zone = savedZone }
 	end
 	local wantedItems = WantedItemKeys()
 	local found = 0

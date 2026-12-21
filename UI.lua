@@ -1099,7 +1099,7 @@ function UI:RenderList()
 				if z.copper > 0 then info = info .. "  -  " .. ns.FormatMoney(z.copper) end
 				self:AddBanner(z.name, info, {
 					gap = zi == 1 and 10 or 14,
-					tag = z.name == here and (GREEN .. "You are here|r") or nil,
+					tag = (z.name == here and e.name == hereExp) and (GREEN .. "You are here|r") or nil,
 				})
 				for _, g in ipairs(z.groups) do
 					self:AddVendor(g)

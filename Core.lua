@@ -236,6 +236,7 @@ local CONTINENT = UMT.Continent or 2
 local ZONE = UMT.Zone or 3
 local mapByName
 
+local zoneNameCount = {}  -- how many separate zone maps share a name (Shadowmoon Valley = 2)
 local function BuildMapIndex()
 	mapByName = {}
 	local ok, all = pcall(C_Map.GetMapChildrenInfo, 946, nil, true) -- 946 = the whole cosmos
@@ -246,6 +247,7 @@ local function BuildMapIndex()
 			local cur = mapByName[k]
 			-- Prefer proper zone maps when several maps share a name.
 			if not cur or (m.mapType == ZONE and cur.mapType ~= ZONE) then mapByName[k] = m end
+			if m.mapType == ZONE then zoneNameCount[k] = (zoneNameCount[k] or 0) + 1 end
 		end
 	end
 end
@@ -267,11 +269,14 @@ local function IsCity(info)
 end
 ns.IsCityMap = IsCity
 
--- Looks up a map by its name (e.g. "Ardenweald").
+-- Looks up a map by its name (e.g. "Ardenweald"). The second value is true when more than
+-- one zone has that name (Shadowmoon Valley in Outland and in Draenor), so the name alone
+-- can't say which one is meant.
 function ns.MapByName(name)
 	if not name then return nil end
 	if not mapByName then BuildMapIndex() end
-	return mapByName and mapByName[name:lower()]
+	local k = name:lower()
+	return mapByName and mapByName[k], (zoneNameCount[k] or 0) > 1
 end
 
 -- Returns mapID, name of the top-level zone a map belongs to, or the city it's in.
@@ -478,6 +483,7 @@ function BSL:Build(info)
 					row.quality = ci.quality
 					row.sourceText = ci.sourceText
 					row.placementCost = ci.placementCost
+					row.expansionTag = ns.ExpansionTagFor and ns.ExpansionTagFor(ci)
 					row.stored = (ci.totalNumStored or 0) + (ci.remainingRedeemable or 0)
 					row.placed = ci.totalNumPlaced or 0
 				end

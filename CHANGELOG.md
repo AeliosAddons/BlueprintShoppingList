@@ -3,6 +3,14 @@
 Version numbers: the last number goes up for fixes, the middle number for new features.
 Bump `## Version:` in `BlueprintShoppingList.toc` to match the newest entry here.
 
+## 1.13.1
+- Expansions no longer depend on zone names, which can be shared (Shadowmoon Valley is in both Outland and Draenor). In order, the addon uses:
+  1. the vendor's exact map, recorded when you open them;
+  2. Blizzard's own expansion tag on the decor (the catalog's Expansion filter), using the most common tag among a vendor's items;
+  3. the zone name, only when no other zone has that name.
+- Same-named zones in different expansions are kept as separate groups.
+- "You are here", the mini tracker's zone list and the automatic vendor choice check the expansion as well as the zone name.
+
 ## 1.13.0
 - The shopping list is grouped by expansion, then zone, then vendor. The expansion you're in comes first, then newest to oldest, with Player Housing neighborhoods at the top.
 - Click an expansion header to fold or unfold it. Your choice is remembered.

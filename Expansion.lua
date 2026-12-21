@@ -79,57 +79,155 @@ local BY_ZONE = {
 }
 
 local CONTINENT = (Enum.UIMapType and Enum.UIMapType.Continent) or 2
-local cache = {}
+local OLD_CONTINENTS = { ["eastern kingdoms"] = true, ["kalimdor"] = true }
+local NEIGHBORHOODS = { ["founder's point"] = true, ["razorwind shores"] = true }
 
-local function ContinentName(zoneName)
-	local m = ns.MapByName and ns.MapByName(zoneName)
-	local info = m and C_Map.GetMapInfo(m.mapID)
-	local guard = 0
-	while info and guard < 10 do
-		guard = guard + 1
-		if info.mapType == CONTINENT then return info.name end
-		if not info.parentMapID or info.parentMapID == 0 then break end
-		info = C_Map.GetMapInfo(info.parentMapID)
+---------------------------------------------------------------------------
+-- 1. Blizzard's own expansion tag on each decor piece (the catalog's Expansion filter)
+---------------------------------------------------------------------------
+local expTagByID, expTagOrder
+
+local function LoadExpansionTags()
+	expTagByID, expTagOrder = {}, {}
+	if not (C_HousingCatalog and C_HousingCatalog.GetAllFilterTagGroups) then return end
+	local ok, groups = pcall(C_HousingCatalog.GetAllFilterTagGroups)
+	if not ok or not groups then return end
+	-- Find the expansion group: by its name, or by how many of its tags are expansion names.
+	local best, bestScore
+	for _, g in ipairs(groups) do
+		local score = (g.groupName and g.groupName:lower():find("expansion")) and 100 or 0
+		for _, t in ipairs(g.tags or {}) do
+			if ORDER[t.tagName] then score = score + 1 end
+		end
+		if score >= 3 and (not bestScore or score > bestScore) then best, bestScore = g, score end
+	end
+	if not best then return end
+	for _, t in ipairs(best.tags or {}) do
+		expTagByID[t.tagID] = t.tagName
+		expTagOrder[t.tagName] = t.orderIndex
+	end
+end
+
+-- The expansion tag of a catalog entry, or nil.
+function ns.ExpansionTagFor(entryInfo)
+	if not expTagByID then LoadExpansionTags() end
+	local tags = entryInfo and entryInfo.dataTagsByID
+	if type(tags) ~= "table" then return nil end
+	for id, name in pairs(tags) do
+		local n = tonumber(id)
+		if n and expTagByID[n] then return expTagByID[n] end
+		if type(name) == "string" and (expTagOrder[name] or ORDER[name]) then return name end
 	end
 	return nil
 end
 
+---------------------------------------------------------------------------
+-- 2. An exact map (where you stood at the vendor): walk up to the continent
+---------------------------------------------------------------------------
+function ns.ExpansionOfMap(mapID)
+	local info = mapID and C_Map.GetMapInfo(mapID)
+	local zoneName, continentName
+	local guard = 0
+	while info and guard < 10 do
+		guard = guard + 1
+		if info.mapType == CONTINENT then continentName = info.name; break end
+		zoneName = info.name -- ends as the map just below the continent
+		if not info.parentMapID or info.parentMapID == 0 then break end
+		info = C_Map.GetMapInfo(info.parentMapID)
+	end
+	local c = continentName and continentName:lower()
+	-- Old continents mix expansions: there the zone decides.
+	if (not c or OLD_CONTINENTS[c]) and zoneName and BY_ZONE[zoneName:lower()] then
+		return BY_ZONE[zoneName:lower()]
+	end
+	return c and BY_CONTINENT[c] or nil
+end
+
+---------------------------------------------------------------------------
+-- 3. A zone name, only when no other zone shares it
+---------------------------------------------------------------------------
+local cache = {}
 function ns.ExpansionOf(zoneName)
-	if not zoneName or zoneName == "" then return "Other" end
-	local cached = cache[zoneName]
-	if cached then return cached end
+	if not zoneName or zoneName == "" then return nil end
+	if cache[zoneName] ~= nil then return cache[zoneName] or nil end
 	local exp = BY_ZONE[zoneName:lower()]
 	if not exp then
-		local continent = ContinentName(zoneName)
-		exp = continent and BY_CONTINENT[continent:lower()]
+		local m, ambiguous = nil, false
+		if ns.MapByName then m, ambiguous = ns.MapByName(zoneName) end
+		if m and not ambiguous then exp = ns.ExpansionOfMap(m.mapID) end
 	end
-	exp = exp or "Other"
-	cache[zoneName] = exp
+	cache[zoneName] = exp or false
 	return exp
 end
 
--- Groups the zone list into expansions. The expansion you're in comes first, then newest to oldest.
-function BSL:GroupedByExpansion()
-	local zones, others, unavailable = self:GroupedByZone()
-	local list, byName = {}, {}
-	for _, z in ipairs(zones) do
-		local name = ns.ExpansionOf(z.name)
-		local e = byName[name]
-		if not e then
-			e = { name = name, zones = {}, copper = 0, pieces = 0, vendors = 0 }
-			byName[name] = e
-			table.insert(list, e)
-		end
-		table.insert(e.zones, z)
-		e.copper = e.copper + z.copper
-		e.pieces = e.pieces + z.pieces
-		e.vendors = e.vendors + #z.groups
+-- Expansion for a vendor group: neighborhood, then the vendor's exact map, then what the
+-- decor itself is tagged with (most common tag among its items), then a unique zone name.
+function ns.ExpansionForGroup(g)
+	if (g.zone and NEIGHBORHOODS[g.zone:lower()]) or (g.sub and NEIGHBORHOODS[g.sub:lower()]) then
+		return "Player Housing"
 	end
-	local hereExp = ns.ExpansionOf(ns.CurrentZone())
+	if g.map then
+		local e = ns.ExpansionOfMap(g.map)
+		if e then return e end
+	end
+	local counts, best, bestN = {}, nil, 0
+	for _, row in ipairs(g.rows or {}) do
+		local t = row.expansionTag
+		if t then
+			counts[t] = (counts[t] or 0) + 1
+			if counts[t] > bestN then best, bestN = t, counts[t] end
+		end
+	end
+	if best then return best end
+	return ns.ExpansionOf(g.zone) or "Other"
+end
+
+local function SortValue(name)
+	return ORDER[name] or (expTagOrder and expTagOrder[name] and (50 + expTagOrder[name])) or 98
+end
+
+-- Expansion > zone > vendor. Zones are kept apart per expansion, so Outland's and
+-- Draenor's Shadowmoon Valley stay separate. Your expansion comes first, then newest to oldest.
+function BSL:GroupedByExpansion()
+	local _, others, unavailable = self:GroupedByZone()
+	local list, byName = {}, {}
+	for _, g in ipairs(self:GroupedMissing()) do
+		if g.zone and not g.key:find("^~") then
+			local expName = ns.ExpansionForGroup(g)
+			local e = byName[expName]
+			if not e then
+				e = { name = expName, zones = {}, zoneByName = {}, copper = 0, pieces = 0, vendors = 0 }
+				byName[expName] = e
+				table.insert(list, e)
+			end
+			local z = e.zoneByName[g.zone]
+			if not z then
+				z = { name = g.zone, groups = {}, copper = 0, pieces = 0 }
+				e.zoneByName[g.zone] = z
+				table.insert(e.zones, z)
+			end
+			table.insert(z.groups, g)
+			local pieces = 0
+			for _, row in ipairs(g.rows) do pieces = pieces + row.missing end
+			z.copper, z.pieces = z.copper + g.copper, z.pieces + pieces
+			e.copper, e.pieces, e.vendors = e.copper + g.copper, e.pieces + pieces, e.vendors + 1
+		end
+	end
+	-- Where you are: from your exact map, not a name.
+	local hereExp = ns.ExpansionOfMap(C_Map.GetBestMapForUnit("player"))
+	local hereZone = ns.CurrentZone()
+	if hereZone and NEIGHBORHOODS[hereZone:lower()] then hereExp = "Player Housing" end
+	for _, e in ipairs(list) do
+		table.sort(e.zones, function(a, b)
+			local ah, bh = a.name == hereZone, b.name == hereZone
+			if ah ~= bh then return ah end
+			return a.name < b.name
+		end)
+	end
 	table.sort(list, function(a, b)
 		local ah, bh = a.name == hereExp, b.name == hereExp
 		if ah ~= bh then return ah end
-		return (ORDER[a.name] or 99) < (ORDER[b.name] or 99)
+		return SortValue(a.name) < SortValue(b.name)
 	end)
 	return list, others, unavailable, hereExp
 end

@@ -232,12 +232,15 @@ function UI:RefreshMini()
 		m.info:SetText("No blueprint loaded")
 		Text(GREY .. "Maximize to paste a blueprint code.|r")
 	else
-		local zones = BSL:GroupedByZone()
+		-- Match on expansion as well as name: Shadowmoon Valley exists in Outland and Draenor.
+		local expansions, _, _, hereExp = BSL:GroupedByExpansion()
 		local zone, elsewhere, elsewhereZones = nil, 0, 0
-		for _, z in ipairs(zones) do
-			if z.name == here then zone = z else
-				elsewhere = elsewhere + z.pieces
-				elsewhereZones = elsewhereZones + 1
+		for _, e in ipairs(expansions) do
+			for _, z in ipairs(e.zones) do
+				if z.name == here and e.name == hereExp then zone = z else
+					elsewhere = elsewhere + z.pieces
+					elsewhereZones = elsewhereZones + 1
+				end
 			end
 		end
 		if zone then

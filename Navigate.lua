@@ -394,8 +394,16 @@ function Nav:AutoSelect(zoneChanged)
 	local groups = VendorGroups()
 	if #groups == 0 then return end
 	local here = HereNames()
+	local hereExp = ns.ExpansionOfMap and ns.ExpansionOfMap(C_Map.GetBestMapForUnit("player"))
 	local function IsHere(g)
-		return (g.zone and here[Loose(g.zone)]) or (g.sub and here[Loose(g.sub)])
+		local nameMatch = (g.zone and here[Loose(g.zone)]) or (g.sub and here[Loose(g.sub)])
+		if not nameMatch then return false end
+		-- Same name, different expansion (Outland vs Draenor Shadowmoon Valley) isn't here.
+		if hereExp and ns.ExpansionForGroup then
+			local e = ns.ExpansionForGroup(g)
+			if e ~= "Other" and e ~= "Player Housing" and e ~= hereExp then return false end
+		end
+		return true
 	end
 	if self.selected then
 		-- Keep your choice unless you've changed zone and it isn't here.

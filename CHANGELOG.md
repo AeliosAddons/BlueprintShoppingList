@@ -3,6 +3,11 @@
 Version numbers: the last number goes up for fixes, the middle number for new features.
 Bump `## Version:` in `BlueprintShoppingList.toc` to match the newest entry here.
 
+## 1.18.0
+- New `Overrides.lua`: manual fixes for decor that Blizzard's data puts at the wrong vendor. A vendor you've actually opened still takes priority, and prices still come from the catalog.
+  - The 19 Revendreth plants listed under "Decor Z. Tauren" in Hillsbrad Foothills now point to **Mumples**, near the Halls of Atonement in Revendreth (73.1, 52.6). One of them is the Pale Nathrian Rose.
+  - Overgrown Valuun Shrub now points to Botanist Taania in Shadowmoon Valley (Alliance) or Botanist Gril'ka in Nagrand (Horde).
+
 ## 1.17.2
 - Currency prices from the decor catalog (Resonance Crystals and the like) now count toward "Cost of what's missing" and the "Short" warnings. Before, they were only shown on the item's row, and only gold or prices from vendors you'd opened were added up.
 

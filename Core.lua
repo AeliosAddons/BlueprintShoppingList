@@ -476,8 +476,19 @@ function BSL:ResolveSource(row)
 		return src
 	end
 
+	-- 1b) A known fix for decor Blizzard's data puts at the wrong vendor (Overrides.lua).
+	--     Prices still come from the catalog below.
+	local fix = ns.SourceOverride and ns.SourceOverride(row)
+	if fix then
+		src.kind = "catalog"
+		src.override = true
+		src.vendor, src.zone = fix.vendor, fix.zone
+		src.mainZone, src.subZone = ns.ResolveZone(fix.zone)
+		src.map, src.x, src.y = fix.map, fix.x, fix.y
+	end
+
 	-- 2) The game's own content tracking (vendor name/zone, currency costs).
-	if row.type == CT.Decor then
+	if row.type == CT.Decor and not fix then
 		local info = TrackingVendor(row.id)
 		-- Tracking picks one seller; don't let it override your neighborhood's vendor.
 		if info and prefBlock and not ZoneIs(info.zoneName, pref) then info = nil end
@@ -510,7 +521,7 @@ function BSL:ResolveSource(row)
 			src.costText = costText -- a cost we couldn't recognise; shown as-is
 		end
 	end
-	src.alternatives = (parsed.vendors and #parsed.vendors > 1) and parsed.vendors or nil
+	src.alternatives = (not src.override and parsed.vendors and #parsed.vendors > 1) and parsed.vendors or nil
 	for _, r in ipairs(parsed.reqs) do table.insert(src.reqs, r) end
 
 	-- 4) Not a vendor item: crafted, dropped, achievement, quest...

@@ -190,9 +190,16 @@ local function DoBuy(matches)
 	buyTicker = C_Timer.NewTicker(0.35, function()
 		local m = table.remove(queue, 1)
 		if not m or not MerchantFrame:IsShown() then
+			local finished = not m and MerchantFrame:IsShown()
 			StopBuying()
 			ns.Print(("Bought %d item(s)."):format(bought))
 			C_Timer.After(1.5, function() BSL:Reload(true) end)
+			-- Done: close the vendor (after a moment, so the last purchase goes through).
+			if finished and bought > 0 and ns.db.settings.closeAfterBuying ~= false then
+				C_Timer.After(0.6, function()
+					if MerchantFrame:IsShown() and not buyTicker then CloseMerchant() end
+				end)
+			end
 			return
 		end
 		if m.price > GetMoney() then
@@ -222,6 +229,7 @@ local function UpdateBuyButton()
 	for _, m in ipairs(matches) do count = count + m.row.missing end
 	if count == 0 then buyButton:Hide(); return end
 	buyButton:SetText(("Buy blueprint list (%d)"):format(count))
+	buyButton:SetWidth(math.max(150, buyButton:GetFontString():GetStringWidth() + 32))
 	buyButton.matches, buyButton.copper = matches, copper
 	buyButton:Show()
 end
@@ -229,8 +237,13 @@ end
 local function CreateBuyButton()
 	if buyButton or not MerchantFrame then return end
 	buyButton = CreateFrame("Button", "BlueprintShoppingListBuyButton", MerchantFrame, "UIPanelButtonTemplate")
-	buyButton:SetSize(190, 22)
-	buyButton:SetPoint("TOPRIGHT", MerchantFrame, "BOTTOMRIGHT", 0, -2)
+	-- Sits in line with the Merchant / Buyback tabs under the window.
+	buyButton:SetSize(170, 24)
+	if MerchantFrameTab2 then
+		buyButton:SetPoint("LEFT", MerchantFrameTab2, "RIGHT", 6, 0)
+	else
+		buyButton:SetPoint("TOPRIGHT", MerchantFrame, "BOTTOMRIGHT", 0, -4)
+	end
 	buyButton:SetScript("OnClick", function(self)
 		local lines, locked = {}, 0
 		for _, m in ipairs(self.matches or {}) do

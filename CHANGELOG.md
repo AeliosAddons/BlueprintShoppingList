@@ -3,6 +3,10 @@
 Version numbers: the last number goes up for fixes, the middle number for new features.
 Bump `## Version:` in `BlueprintShoppingList.toc` to match the newest entry here.
 
+## 1.16.3
+- "Buy blueprint list" closes the vendor window when it has bought everything. You can turn this off in the options.
+- The "Buy blueprint list" button now sits next to the Merchant and Buyback tabs, sized to fit its text.
+
 ## 1.16.2
 - Fixed map pins for vendors who stand in both neighborhoods under the same name (e.g. Argan Hammerfist). Blizzard's tracking could point at the Razorwind Shores copy while the vendor on your list was in Founder's Point.
   - Pins from tracking are only used when they're in the vendor's own zone.

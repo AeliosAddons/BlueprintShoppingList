@@ -18,6 +18,7 @@ local DEFAULTS = {
 	liveMessages = true,        -- chat line when something gets ticked off
 	showMinimap = true,
 	ahWindow = true,            -- Auction House list beside the Auction House
+	closeAfterBuying = true,    -- close the vendor when "Buy blueprint list" finishes
 }
 
 local MARKERS = {
@@ -98,6 +99,8 @@ local function Build()
 		"Prices crafted and dropped decor from Auctionator or TSM if you have one of them.")
 	Settings.CreateCheckbox(category, Proxy("liveMessages", Settings.VarType.Boolean, "Chat message when an item is ticked off", DEFAULTS.liveMessages),
 		"Prints a line like \"Large Warrens Candle (2 / 3)\" when you get a piece.")
+	Settings.CreateCheckbox(category, Proxy("closeAfterBuying", Settings.VarType.Boolean, "Close the vendor after buying the list", DEFAULTS.closeAfterBuying),
+		"When \"Buy blueprint list\" has bought everything, close the vendor window.")
 	Settings.CreateCheckbox(category, Proxy("ahWindow", Settings.VarType.Boolean, "Auction House list", DEFAULTS.ahWindow),
 		"When you open the Auction House, show a small list beside it with only the missing decor you can buy there (crafted decor and dyes). Click an item to search for it. /bsl ah opens it by hand.")
 	Settings.CreateCheckbox(category, Proxy("showMinimap", Settings.VarType.Boolean, "Show minimap button", DEFAULTS.showMinimap, "minimap"))

@@ -20,6 +20,7 @@ local DEFAULTS = {
 	ahWindow = true,            -- Auction House list beside the Auction House
 	closeAfterBuying = true,    -- close the vendor when "Buy blueprint list" finishes
 	learnAfterBuying = true,    -- show the "Learn decor" button after buying
+	learnKey = "F",             -- key that clicks the Learn decor button while it's showing ("" = none)
 }
 
 local MARKERS = {
@@ -104,6 +105,21 @@ local function Build()
 		"When \"Buy blueprint list\" has bought everything, close the vendor window.")
 	Settings.CreateCheckbox(category, Proxy("learnAfterBuying", Settings.VarType.Boolean, "Show the Learn decor button after buying", DEFAULTS.learnAfterBuying),
 		"After \"Buy blueprint list\", show a button that adds the decor in your bags to your house chest, one item per click (Blizzard requires a click for each).")
+	local LEARN_KEYS = { "F", "G", "H", "R", "T", "V", "X", "Z", "E", "Q", "SPACE", "MOUSEWHEELUP", "MOUSEWHEELDOWN", "BUTTON4", "BUTTON5" }
+	local learnKey = Proxy("learnKey", Settings.VarType.String, "Learn decor key", DEFAULTS.learnKey,
+		function() if ns.Learn then ns.Learn:ApplyKey() end end)
+	Settings.CreateDropdown(category, learnKey, function()
+		local c = Settings.CreateControlTextContainer()
+		c:Add("", "None")
+		local current = ns.db.settings.learnKey
+		local listed = current == ""
+		for _, k in ipairs(LEARN_KEYS) do
+			c:Add(k, GetBindingText and GetBindingText(k) or k)
+			if k == current then listed = true end
+		end
+		if not listed then c:Add(current, GetBindingText and GetBindingText(current) or current) end
+		return c:GetData()
+	end, "While the Learn decor button is showing, this key presses it. It only takes over the key while the button is on screen (and never in combat). For any other key, type /bsl learnkey <key>, e.g. /bsl learnkey CTRL-F.")
 	Settings.CreateCheckbox(category, Proxy("ahWindow", Settings.VarType.Boolean, "Auction House list", DEFAULTS.ahWindow),
 		"When you open the Auction House, show a small list beside it with only the missing decor you can buy there (crafted decor and dyes). Click an item to search for it. /bsl ah opens it by hand.")
 	Settings.CreateCheckbox(category, Proxy("showMinimap", Settings.VarType.Boolean, "Show minimap button", DEFAULTS.showMinimap, "minimap"))

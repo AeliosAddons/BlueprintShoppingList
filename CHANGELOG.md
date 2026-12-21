@@ -3,6 +3,12 @@
 Version numbers: the last number goes up for fixes, the middle number for new features.
 Bump `## Version:` in `BlueprintShoppingList.toc` to match the newest entry here.
 
+## 1.19.5
+- The Learn decor button has a key, **F** by default. Press it to learn the next piece.
+  - The key only belongs to the button while the button is on screen, so F does its usual job the rest of the time.
+  - The key is shown on the button's icon.
+- Change it under "Learn decor key" in the options (a list of common keys, or None), or type `/bsl learnkey <key>` for any key, such as `/bsl learnkey CTRL-F`.
+
 ## 1.19.4
 - The "Cost of what's missing" summary now fits:
   - Currencies show as an amount and an icon, without the name. Gold is rounded to whole gold.

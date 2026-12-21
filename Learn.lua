@@ -72,12 +72,43 @@ local function Create()
 		GameTooltip:SetOwner(self, "ANCHOR_TOP")
 		GameTooltip:AddLine("Learn decor")
 		GameTooltip:AddLine("Each click uses the next blueprint decor in your bags, adding it to your house chest.", 1, 1, 1, true)
+		local k = ns.db.settings.learnKey
+		if k == nil then k = "F" end
+		if k ~= "" then GameTooltip:AddLine(("Or press %s while this button is showing."):format(GetBindingText and GetBindingText(k) or k), 0.4, 1, 0.4, true) end
 		GameTooltip:AddLine("Shift-drag to move.", 0.7, 0.7, 0.7)
 		GameTooltip:Show()
 	end)
 	button:SetScript("OnLeave", GameTooltip_Hide)
 	button:SetScript("PostClick", function() C_Timer.After(0.4, function() Learn:Update() end) end)
+	button:HookScript("OnShow", function() Learn:ApplyKey() end)
+	button:HookScript("OnHide", function() Learn:ApplyKey() end)
+	button.keyText = button:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmallGray")
+	button.keyText:SetPoint("TOPLEFT", button.icon, "TOPLEFT", -2, 2)
+	button.UpdateKeyText = function(self)
+		local k = ns.db.settings.learnKey
+		if k == nil then k = "F" end
+		self.keyText:SetText(k ~= "" and (GetBindingText and GetBindingText(k, true) or k) or "")
+	end
 	button:Hide()
+end
+
+-- The Learn key (default F) only belongs to the button while it's on screen, so it doesn't
+-- take over your key the rest of the time. Bindings can't change in combat.
+local keyOwner = CreateFrame("Frame")
+local keyBound
+function Learn:ApplyKey()
+	if InCombatLockdown() then pending = true return end
+	local key = ns.db.settings.learnKey
+	if key == nil then key = "F" end
+	local want = (button and button:IsShown() and key ~= "") and key or nil
+	if want == keyBound then return end
+	ClearOverrideBindings(keyOwner)
+	keyBound = nil
+	if want then
+		SetOverrideBindingClick(keyOwner, true, want, "BlueprintShoppingListLearnButton", "LeftButton")
+		keyBound = want
+	end
+	if button and button.UpdateKeyText then button:UpdateKeyText() end
 end
 
 -- Points the button at the next item. Secure attributes can't change in combat,
@@ -148,6 +179,7 @@ ev:SetScript("OnEvent", function(_, event)
 		if pending then
 			pending = nil
 			if button and not button.wanted then button:Hide() else Learn:Update() end
+			Learn:ApplyKey()
 		end
 	elseif button and button.wanted then
 		Learn:Update()

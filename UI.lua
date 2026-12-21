@@ -1399,6 +1399,16 @@ SlashCmdList.BLUEPRINTSHOPPINGLIST = function(msg)
 		else ns.Print("Load a blueprint first, then /bsl save <name>.") end
 	elseif cmd == "all" or cmd == "combined" then
 		BSL:LoadCombined()
+	elseif cmd:match("^learnkey") then
+		local key = strtrim(msg):match("^%S+%s+(%S+)$")
+		if not key then
+			ns.Print("Usage: /bsl learnkey <key>  (e.g. F, G, CTRL-F, SHIFT-E)   /bsl learnkey none")
+		else
+			key = key:upper()
+			ns.db.settings.learnKey = (key == "NONE") and "" or key
+			if ns.Learn then ns.Learn:ApplyKey() end
+			ns.Print(key == "NONE" and "Learn decor key turned off." or ("Learn decor key: " .. key .. " (only while the button is showing)."))
+		end
 	elseif cmd == "learn" then
 		if ns.Learn then ns.Learn:Show() end
 	elseif cmd == "ah" or cmd == "auction" then

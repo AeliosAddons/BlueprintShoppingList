@@ -486,19 +486,18 @@ function ns.CreateVendorMapButton(bar, size, rightOffset)
 	btn:SetPoint("RIGHT", rightOffset, 0)
 	btn:SetFrameLevel(bar:GetFrameLevel() + 2)
 	btn.icon = btn:CreateTexture(nil, "ARTWORK")
-	-- A plain map icon: the pin atlases turn to mush at this size.
-	btn.icon:SetTexture("Interface\\Icons\\INV_Misc_Map_01")
-	btn.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	-- The gold map pin, in its "tracked" form (the "untracked" one has a plus on it).
+	local pinAtlas = "waypoint-mappin-minimap-tracked"
+	if not (C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(pinAtlas)) then
+		pinAtlas = "Waypoint-MapPin-Tracked"
+	end
+	btn.icon:SetAtlas(pinAtlas)
 	btn.icon:SetSize(size, size)
 	btn.icon:SetPoint("CENTER")
-	btn.border = btn:CreateTexture(nil, "OVERLAY")
-	btn.border:SetTexture("Interface\\Common\\WhiteIconFrame")
-	btn.border:SetVertexColor(0.55, 0.45, 0.3)
-	btn.border:SetPoint("TOPLEFT", btn.icon, -1, 1)
-	btn.border:SetPoint("BOTTOMRIGHT", btn.icon, 1, -1)
 	btn.hl = btn:CreateTexture(nil, "HIGHLIGHT")
-	btn.hl:SetTexture("Interface\\Buttons\\ButtonHilight-Square")
+	btn.hl:SetAtlas(pinAtlas)
 	btn.hl:SetAllPoints(btn.icon)
+	btn.hl:SetAlpha(0.5)
 	btn.hl:SetBlendMode("ADD")
 	-- thin divider so it reads as a separate button
 	btn.sep = btn:CreateTexture(nil, "ARTWORK")

@@ -57,6 +57,18 @@ function ns.CurrencyString(id, amount)
 	return ("%s |T%d:0|t %s"):format(BreakUpLargeNumbers(amount), info.iconFileID or 0, info.name or "")
 end
 
+-- Short form for tight spots: "200 [icon]" (the name goes in a tooltip).
+function ns.CurrencyShort(id, amount)
+	local info = C_CurrencyInfo.GetCurrencyInfo(id)
+	return ("%s |T%d:0|t"):format(BreakUpLargeNumbers(amount), info and info.iconFileID or 134400)
+end
+
+-- Gold only, rounded up (no silver/copper), for summaries.
+function ns.FormatGold(copper)
+	local g = math.ceil((copper or 0) / 10000)
+	return ns.FormatMoney(g * 10000)
+end
+
 function ns.ItemCostString(itemID, amount)
 	local name = C_Item.GetItemNameByID(itemID) or ("item:" .. itemID)
 	local icon = C_Item.GetItemIconByID(itemID) or 134400

@@ -241,6 +241,13 @@ function UI:Create()
 	card.wallet = RightLine("GameFontHighlightSmall", -58)
 	self.card = card
 
+	-- Hover the cost side for the full breakdown (the line itself only has room for icons).
+	local costHover = CreateFrame("Frame", nil, card)
+	costHover:SetPoint("TOPLEFT", card, "TOPLEFT", SPLIT, -6)
+	costHover:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -10, 6)
+	costHover:SetScript("OnEnter", function(s) UI:CostTooltip(s) end)
+	costHover:SetScript("OnLeave", GameTooltip_Hide)
+
 	-- List panel
 	local panel = CreateFrame("Frame", nil, f)
 	panel:SetPoint("TOPLEFT", card, "BOTTOMLEFT", 0, -8)
@@ -1058,21 +1065,39 @@ function UI:UpdateCard()
 	card.bar:SetValue(pct)
 	card.bar.text:SetText(("%d of %d pieces  -  %d%%"):format(have, needed, math.floor(pct * 100 + 0.5)))
 
-	local costParts = {}
-	if t.copper > 0 then table.insert(costParts, ns.FormatMoney(t.copper)) end
-	for _, c in ipairs(t.currencyRows) do table.insert(costParts, ns.CurrencyString(c.id, c.need)) end
-	card.cost:SetText(#costParts > 0 and table.concat(costParts, "   ") or (t.missingCount == 0 and "Nothing" or GREY .. "Unknown|r"))
-
-	local wallet = {}
-	if t.copper > 0 then
-		table.insert(wallet, t.shortCopper > 0 and (RED .. "Short " .. ns.FormatMoney(t.shortCopper) .. "|r") or (GREEN .. "You can afford the gold|r"))
+	-- Compact: amounts with icons only. If that still doesn't fit, the tail becomes "+N more".
+	local function FitLine(fs, parts, sep, empty)
+		if #parts == 0 then fs:SetText(empty or "") return end
+		for n = #parts, 1, -1 do
+			local text = table.concat(parts, sep, 1, n)
+			if n < #parts then text = text .. GREY .. ("  +%d more|r"):format(#parts - n) end
+			fs:SetText(text)
+			if not (fs.IsTruncated and fs:IsTruncated()) then return end
+		end
 	end
+
+	local costParts = {}
+	if t.copper > 0 then table.insert(costParts, ns.FormatGold(t.copper)) end
+	for _, c in ipairs(t.currencyRows) do table.insert(costParts, ns.CurrencyShort(c.id, c.need)) end
+	for _, c in ipairs(t.itemRows or {}) do
+		table.insert(costParts, ("%s |T%d:0|t"):format(BreakUpLargeNumbers(c.need), C_Item.GetItemIconByID(c.id) or 134400))
+	end
+	FitLine(card.cost, costParts, "   ", t.missingCount == 0 and "Nothing" or GREY .. "Unknown|r")
+
+	local shortParts, notes = {}, {}
+	if t.copper > 0 and t.shortCopper > 0 then table.insert(shortParts, ns.FormatGold(t.shortCopper)) end
 	for _, c in ipairs(t.currencyRows) do
-		if c.short > 0 then table.insert(wallet, RED .. ("Short %s|r"):format(ns.CurrencyString(c.id, c.short))) end
+		if c.short > 0 then table.insert(shortParts, ns.CurrencyShort(c.id, c.short)) end
+	end
+	local wallet = {}
+	if #shortParts > 0 then
+		table.insert(wallet, RED .. "Short " .. table.concat(shortParts, "  ") .. "|r")
+	elseif t.copper > 0 or #t.currencyRows > 0 then
+		table.insert(wallet, GREEN .. "You can afford it all|r")
 	end
 	if t.unavailable > 0 then table.insert(wallet, ORANGE .. t.unavailable .. " unavailable now|r") end
 	if t.ignored > 0 then table.insert(wallet, GREY .. t.ignored .. " ignored|r") end
-	card.wallet:SetText(table.concat(wallet, GREY .. "  -  |r"))
+	FitLine(card.wallet, wallet, GREY .. "  -  |r")
 end
 
 -- Builds the requirement lines once so the tab can show a count.
@@ -1526,4 +1551,39 @@ function UI:UpdatePicker()
 		if self.picker.GenerateMenu then self.picker:GenerateMenu() end
 	end
 	if list and list.combined and self.editBox and not self.editBox:HasFocus() then self.editBox:SetText("") end
+end
+
+-- Full cost breakdown: every currency by name, what you have and what you're short.
+function UI:CostTooltip(owner)
+	local list = BSL.list
+	local t = list and list.totals
+	if not t then return end
+	GameTooltip:SetOwner(owner, "ANCHOR_BOTTOMLEFT")
+	GameTooltip:SetText("Cost of what's missing")
+	local function Line(label, need, have, fmt)
+		local short = math.max(0, need - have)
+		local r, g, b = 0.4, 1, 0.4
+		if short > 0 then r, g, b = 1, 0.35, 0.35 end
+		GameTooltip:AddDoubleLine(label, fmt(need), 1, 0.82, 0, 1, 1, 1)
+		GameTooltip:AddDoubleLine("    you have", fmt(have) .. (short > 0 and ("  (short " .. fmt(short) .. ")") or ""), 0.7, 0.7, 0.7, r, g, b)
+	end
+	if t.copper > 0 then Line("Gold", t.copper, t.haveCopper or GetMoney(), ns.FormatGold) end
+	for _, c in ipairs(t.currencyRows) do
+		local info = C_CurrencyInfo.GetCurrencyInfo(c.id)
+		local icon = info and info.iconFileID or 134400
+		Line(("|T%d:0|t %s"):format(icon, info and info.name or ("Currency " .. c.id)), c.need, c.have,
+			function(n) return BreakUpLargeNumbers(n) end)
+	end
+	for _, c in ipairs(t.itemRows or {}) do
+		local name = C_Item.GetItemNameByID(c.id) or ("Item " .. c.id)
+		Line(("|T%d:0|t %s"):format(C_Item.GetItemIconByID(c.id) or 134400, name), c.need, c.have,
+			function(n) return BreakUpLargeNumbers(n) end)
+	end
+	if t.fromAuction and t.fromAuction > 0 then
+		GameTooltip:AddLine(" ")
+		GameTooltip:AddLine("Includes " .. ns.FormatGold(t.fromAuction) .. " in Auction House prices.", 0.7, 0.7, 0.7, true)
+	end
+	if t.unavailable > 0 then GameTooltip:AddLine(t.unavailable .. " piece(s) unavailable right now aren't counted.", 1, 0.6, 0.2, true) end
+	if t.ignored > 0 then GameTooltip:AddLine(t.ignored .. " ignored piece(s) aren't counted.", 0.7, 0.7, 0.7, true) end
+	GameTooltip:Show()
 end

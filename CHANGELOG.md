@@ -3,6 +3,13 @@
 Version numbers: the last number goes up for fixes, the middle number for new features.
 Bump `## Version:` in `BlueprintShoppingList.toc` to match the newest entry here.
 
+## 1.19.4
+- The "Cost of what's missing" summary now fits:
+  - Currencies show as an amount and an icon, without the name. Gold is rounded to whole gold.
+  - If it still doesn't fit, the end becomes "+N more".
+  - Hover the cost for the full breakdown: every currency by name, how much you have and how much you're short.
+- Item costs (when a vendor wants items instead of currency) now show in the summary as well.
+
 ## 1.19.3
 - Much less chat spam. Teleports and loading screens no longer repeat "Item (x / y)" for everything on your list:
   - During a loading screen the game briefly reports your house chest as empty. That's now ignored instead of being treated as losing everything, then regaining it.

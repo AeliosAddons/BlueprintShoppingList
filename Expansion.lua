@@ -54,7 +54,7 @@ local BY_ZONE = {
 	-- Midnight (Quel'Thalas, rebuilt; Voidstorm and Harandar sit apart)
 	["eversong woods"] = "Midnight", ["silvermoon city"] = "Midnight", ["zul'aman"] = "Midnight",
 	["harandar"] = "Midnight", ["voidstorm"] = "Midnight", ["the voidstorm"] = "Midnight",
-	["isle of quel'danas"] = "Midnight", ["ghostlands"] = "Midnight",
+	["isle of quel'danas"] = "Midnight", ["ghostlands"] = "Midnight", ["the coiled isle"] = "Midnight",
 	-- The War Within extras
 	["undermine"] = "The War Within", ["tazavesh"] = "The War Within", ["siren isle"] = "The War Within",
 	-- Dragonflight extras
@@ -136,9 +136,15 @@ function ns.ExpansionOfMap(mapID)
 		info = C_Map.GetMapInfo(info.parentMapID)
 	end
 	local c = continentName and continentName:lower()
-	-- Old continents mix expansions: there the zone decides.
-	if (not c or OLD_CONTINENTS[c]) and zoneName and BY_ZONE[zoneName:lower()] then
-		return BY_ZONE[zoneName:lower()]
+	-- The zone list wins: on the old continents (which mix expansions), and anywhere
+	-- else a zone sits under another expansion's continent (The Coiled Isle).
+	-- Names two zones share (Shadowmoon Valley) only count on the old continents.
+	if zoneName and BY_ZONE[zoneName:lower()] then
+		local _, ambiguous = nil, false
+		if ns.MapByName then _, ambiguous = ns.MapByName(zoneName) end
+		if not c or OLD_CONTINENTS[c] or not ambiguous then
+			return BY_ZONE[zoneName:lower()]
+		end
 	end
 	return c and BY_CONTINENT[c] or nil
 end
@@ -160,8 +166,8 @@ function ns.ExpansionOf(zoneName)
 	return exp
 end
 
--- Expansion for a vendor group: neighborhood, then the vendor's exact map, then what the
--- decor itself is tagged with (most common tag among its items), then a unique zone name.
+-- Expansion for a vendor group: neighborhood, then the vendor's exact map, then the zone
+-- name (known list, or a name only one zone has), then the decor's own expansion tags.
 function ns.ExpansionForGroup(g)
 	if (g.zone and NEIGHBORHOODS[g.zone:lower()]) or (g.sub and NEIGHBORHOODS[g.sub:lower()]) then
 		return "Player Housing"
@@ -170,6 +176,11 @@ function ns.ExpansionForGroup(g)
 		local e = ns.ExpansionOfMap(g.map)
 		if e then return e end
 	end
+	-- Where the vendor stands decides it, not what the decor looks like: a Zandalari
+	-- lamp sold on a Midnight island is tagged Battle for Azeroth by Blizzard.
+	-- Only a zone name that can't be told apart (Shadowmoon Valley) falls through.
+	local byZone = ns.ExpansionOf(g.zone)
+	if byZone then return byZone end
 	local counts, best, bestN = {}, nil, 0
 	for _, row in ipairs(g.rows or {}) do
 		local t = row.expansionTag
@@ -178,8 +189,7 @@ function ns.ExpansionForGroup(g)
 			if counts[t] > bestN then best, bestN = t, counts[t] end
 		end
 	end
-	if best then return best end
-	return ns.ExpansionOf(g.zone) or "Other"
+	return best or "Other"
 end
 
 local function SortValue(name)

@@ -3,6 +3,12 @@
 Version numbers: the last number goes up for fixes, the middle number for new features.
 Bump `## Version:` in `BlueprintShoppingList.toc` to match the newest entry here.
 
+## 1.19.1
+- "Buy blueprint list" now handles every kind of price: gold, currencies (Resonance Crystals, Anima, Garrison Resources and so on) and item costs.
+  - The confirmation lists the total for each one and shows in red what you're short of. The button's tooltip gives each item's full price.
+  - Before, it only counted gold and stopped the whole run the moment you ran out of it.
+- When you can't afford something, the run skips it and carries on with the rest. At the end, chat says how many items were skipped and which currency ran short.
+
 ## 1.19.0
 - **Saved blueprints.** Load a blueprint and choose "Save this blueprint..." from the new menu at the top right (or type `/bsl save <name>`) to keep it under a name. Pick any saved blueprint from the same menu to switch to its shopping list. The addon reopens the last list you looked at.
 - **All saved blueprints, combined.** With two or more saved, choose "All saved blueprints" (or type `/bsl all`) for one shopping list covering every house:

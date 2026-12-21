@@ -146,9 +146,52 @@ end
 ---------------------------------------------------------------------------
 -- What from the current list this vendor can sell you
 ---------------------------------------------------------------------------
+-- The non-gold price of one purchase: { {kind="currency"|"item", id, amount}, ... }
+local function MerchantCosts(index, info)
+	local out = {}
+	if not (info and info.hasExtendedCost) then return out end
+	for j = 1, (GetMerchantItemCostInfo(index) or 0) do
+		local _, value, link = GetMerchantItemCostItem(index, j)
+		if value and value > 0 and link then
+			local currencyID = C_CurrencyInfo.GetCurrencyIDFromLink(link)
+			if currencyID and currencyID > 0 then
+				table.insert(out, { kind = "currency", id = currencyID, amount = value })
+			else
+				local itemID = C_Item.GetItemInfoInstant(link)
+				if itemID then table.insert(out, { kind = "item", id = itemID, amount = value }) end
+			end
+		end
+	end
+	return out
+end
+
+-- How much of a cost you have right now (gold in copper, currencies, items in your bags).
+local function Have(kind, id)
+	if kind == "gold" then return GetMoney() end
+	if kind == "currency" then return ns.CurrencyQuantity(id) end
+	return C_Item.GetItemCount(id, false, false, true) or 0
+end
+
+local function CostString(kind, id, amount)
+	if kind == "gold" then return ns.FormatMoney(amount) end
+	if kind == "currency" then return ns.CurrencyString(id, amount) end
+	return ns.ItemCostString(id, amount)
+end
+
+-- One purchase's whole price as text: "450g + 200 Resonance Crystals".
+local function PriceString(m, times)
+	times = times or 1
+	local parts = {}
+	if m.price > 0 then table.insert(parts, CostString("gold", nil, m.price * times)) end
+	for _, c in ipairs(m.costs) do table.insert(parts, CostString(c.kind, c.id, c.amount * times)) end
+	return #parts > 0 and table.concat(parts, " + ") or "Free"
+end
+
+-- Returns the matches, their gold total, and every other cost added up:
+-- totals = { {kind, id, amount}, ... } (gold first).
 function ns.MerchantMatches()
-	local out, copper, costs = {}, 0, {}
-	if not BSL.list then return out, copper, costs end
+	local out, copper, totals, byKey = {}, 0, {}, {}
+	if not BSL.list then return out, copper, totals end
 	for _, row in ipairs(BSL.list.buyable) do
 		local idx = row.key and merchantIndex[row.key]
 		if idx and row.missing > 0 and not row.invalid and not row.ignored then
@@ -156,12 +199,23 @@ function ns.MerchantMatches()
 			if info and info.isPurchasable ~= false then
 				local stack = (info.stackCount and info.stackCount > 0) and info.stackCount or 1
 				local buys = math.ceil(row.missing / stack)
-				table.insert(out, { row = row, index = idx, buys = buys, usable = info.isUsable, price = info.price or 0 })
-				copper = copper + (info.price or 0) * buys
+				local m = { row = row, index = idx, buys = buys, usable = info.isUsable,
+					price = info.price or 0, costs = MerchantCosts(idx, info) }
+				table.insert(out, m)
+				if m.usable then
+					copper = copper + m.price * buys
+					for _, c in ipairs(m.costs) do
+						local k = c.kind .. ":" .. c.id
+						local t = byKey[k]
+						if not t then t = { kind = c.kind, id = c.id, amount = 0 }; byKey[k] = t; table.insert(totals, t) end
+						t.amount = t.amount + c.amount * buys
+					end
+				end
 			end
 		end
 	end
-	return out, copper, costs
+	if copper > 0 then table.insert(totals, 1, { kind = "gold", amount = copper }) end
+	return out, copper, totals
 end
 
 ---------------------------------------------------------------------------
@@ -186,13 +240,49 @@ local function DoBuy(matches)
 		ns.Print("Nothing here you can buy yet.")
 		return
 	end
-	local bought = 0
+	-- What you can spend, counted down as we go (the game's numbers lag a little behind).
+	local wallet = {}
+	local function Left(kind, id)
+		local k = kind .. ":" .. (id or "")
+		if wallet[k] == nil then wallet[k] = Have(kind, id) end
+		return wallet[k], k
+	end
+	local function CanAfford(m)
+		if m.price > 0 and Left("gold") < m.price then return false, "gold" end
+		for _, c in ipairs(m.costs) do
+			if Left(c.kind, c.id) < c.amount then
+				local name = c.kind == "currency" and (C_CurrencyInfo.GetCurrencyInfo(c.id) or {}).name
+					or C_Item.GetItemNameByID(c.id)
+				return false, name or "currency"
+			end
+		end
+		return true
+	end
+	local function Spend(m)
+		if m.price > 0 then local v, k = Left("gold"); wallet[k] = v - m.price end
+		for _, c in ipairs(m.costs) do local v, k = Left(c.kind, c.id); wallet[k] = v - c.amount end
+	end
+	local bought, skipped, shortOf = 0, 0, {}
 	buyTicker = C_Timer.NewTicker(0.35, function()
 		local m = table.remove(queue, 1)
+		-- Skip what you can't afford and carry on with the rest.
+		while m do
+			local ok, what = CanAfford(m)
+			if ok then break end
+			skipped = skipped + 1
+			shortOf[what] = true
+			m = table.remove(queue, 1)
+		end
 		if not m or not MerchantFrame:IsShown() then
 			local finished = not m and MerchantFrame:IsShown()
 			StopBuying()
 			ns.Print(("Bought %d item(s)."):format(bought))
+			if skipped > 0 then
+				local names = {}
+				for n in pairs(shortOf) do table.insert(names, n) end
+				table.sort(names)
+				ns.Print(("Skipped %d: not enough %s."):format(skipped, table.concat(names, ", ")))
+			end
 			C_Timer.After(1.5, function() BSL:Reload(true) end)
 			if bought > 0 and ns.Learn then ns.Learn:AfterBuying() end
 			-- Done: close the vendor (after a moment, so the last purchase goes through).
@@ -203,12 +293,7 @@ local function DoBuy(matches)
 			end
 			return
 		end
-		if m.price > GetMoney() then
-			StopBuying()
-			ns.Print("Out of gold. Bought " .. bought .. " item(s).")
-			C_Timer.After(1.5, function() BSL:Reload(true) end)
-			return
-		end
+		Spend(m)
 		BuyMerchantItem(m.index, 1)
 		bought = bought + 1
 	end)
@@ -225,13 +310,13 @@ StaticPopupDialogs["BLUEPRINTSHOPPINGLIST_BUY"] = {
 local function UpdateBuyButton()
 	if not (MerchantFrame and MerchantFrame:IsShown()) then return end
 	if not buyButton then return end
-	local matches, copper = ns.MerchantMatches()
+	local matches, copper, totals = ns.MerchantMatches()
 	local count = 0
 	for _, m in ipairs(matches) do count = count + m.row.missing end
 	if count == 0 then buyButton:Hide(); return end
 	buyButton:SetText(("Buy blueprint list (%d)"):format(count))
 	buyButton:SetWidth(math.max(150, buyButton:GetFontString():GetStringWidth() + 32))
-	buyButton.matches, buyButton.copper = matches, copper
+	buyButton.matches, buyButton.copper, buyButton.totals = matches, copper, totals
 	buyButton:Show()
 end
 
@@ -257,7 +342,16 @@ local function CreateBuyButton()
 		if #lines == 0 then ns.Print("You don't meet the requirements for anything on your list here yet."); return end
 		local text = "Buy these from this vendor?\n\n" .. table.concat(lines, "\n", 1, math.min(#lines, 12))
 		if #lines > 12 then text = text .. ("\n...and %d more"):format(#lines - 12) end
-		text = text .. "\n\nGold: " .. ns.FormatMoney(self.copper or 0) .. "\n(plus any currency costs shown on the vendor)"
+		text = text .. "\n\nTotal:"
+		for _, t in ipairs(self.totals or {}) do
+			local have = Have(t.kind, t.id)
+			local line = CostString(t.kind, t.id, t.amount)
+			if have < t.amount then
+				line = line .. "  |cffff5a5a(short " .. CostString(t.kind, t.id, t.amount - have) .. ")|r"
+			end
+			text = text .. "\n" .. line
+		end
+		if #(self.totals or {}) == 0 then text = text .. " free" end
 		if locked > 0 then text = text .. ("\n\n%d item(s) skipped: requirements not met."):format(locked) end
 		StaticPopup_Show("BLUEPRINTSHOPPINGLIST_BUY", text, nil, self.matches)
 	end)
@@ -266,7 +360,15 @@ local function CreateBuyButton()
 		GameTooltip:SetText("Blueprint Shopping List")
 		for _, m in ipairs(self.matches or {}) do
 			local color = m.usable and HIGHLIGHT_FONT_COLOR or RED_FONT_COLOR
-			GameTooltip:AddDoubleLine(("%dx %s"):format(m.row.missing, m.row.name), ns.FormatMoney(m.price * m.buys), color.r, color.g, color.b, 1, 1, 1)
+			GameTooltip:AddDoubleLine(("%dx %s"):format(m.row.missing, m.row.name), PriceString(m, m.buys), color.r, color.g, color.b, 1, 1, 1)
+		end
+		if self.totals and #self.totals > 0 then
+			GameTooltip:AddLine(" ")
+			for _, t in ipairs(self.totals) do
+				local have = Have(t.kind, t.id)
+				local c = have >= t.amount and GREEN_FONT_COLOR or RED_FONT_COLOR
+				GameTooltip:AddDoubleLine(t.kind == "gold" and "Total gold" or "Total", CostString(t.kind, t.id, t.amount), 1, 0.82, 0, c.r, c.g, c.b)
+			end
 		end
 		GameTooltip:Show()
 	end)

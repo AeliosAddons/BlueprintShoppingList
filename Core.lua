@@ -72,6 +72,7 @@ local function CurrencyQuantity(id)
 	local info = C_CurrencyInfo.GetCurrencyInfo(id)
 	return info and info.quantity or 0
 end
+ns.CurrencyQuantity = CurrencyQuantity
 
 local function EnumName(enumTable, value)
 	if not enumTable then return tostring(value) end

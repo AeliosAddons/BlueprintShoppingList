@@ -24,7 +24,40 @@ local KNOWN_ENDEAVOR_VENDORS = {
 	["Roshai Lightstep"] = { theme = "Ohn'ahran Centaurs", keywords = { "centaur", "ohn'ahra" } },
 	["Taifa"]            = { theme = "Tortollans", keywords = { "tortollan" } },
 	["Harlowe Marl"]     = { theme = "Loamm", keywords = { "loamm", "niffen" } },
+	-- Artistic Aid (blood elf artists). Her stall is in Silvermoon, so she counts anywhere.
+	["Hesta Forlath"]    = { theme = "Artistic Aid", keywords = { "artistic", "painter", "blood elf art" }, anywhere = true },
+	-- Moderate Mechanization (the Rustbolt robot; spelled with and without the hyphen)
+	["Pascal-K1N6"]      = { theme = "Moderate Mechanization", keywords = { "mechaniz", "mechagnome", "rustbolt" } },
+	-- The neighborhood dive bar; stocks up from the Knock-off Amani endeavor.
+	["Throska"]          = { theme = "Knock-off Amani", keywords = { "amani" } },
 }
+KNOWN_ENDEAVOR_VENDORS["Pascal K1N6"] = KNOWN_ENDEAVOR_VENDORS["Pascal-K1N6"]
+KNOWN_ENDEAVOR_VENDORS["Thoska"] = KNOWN_ENDEAVOR_VENDORS["Throska"]
+
+-- Vendor names are matched loosely ("Pascal-K1N6" = "pascal k1n6").
+local function Loose(s) return s and s:lower():gsub("[^%w]", "") end
+local KNOWN_LOOSE = {}
+for name, v in pairs(KNOWN_ENDEAVOR_VENDORS) do KNOWN_LOOSE[Loose(name)] = v end
+local function KnownVendor(name) return name and KNOWN_LOOSE[Loose(name)] end
+local function LearnedVendor(name)
+	if not name then return nil end
+	local vendors = ns.db.endeavorVendors or {}
+	if vendors[name] then return vendors[name] end
+	local key = Loose(name)
+	for n, v in pairs(vendors) do if Loose(n) == key then return v end end
+end
+
+-- Paid for with Community Coupons (the endeavor currency)?
+local function PaidWithCoupons(src)
+	if src.costText and src.costText:lower():find("coupon") then return true end
+	for _, c in ipairs(src.costs or {}) do
+		if c.kind == "currency" then
+			local info = C_CurrencyInfo.GetCurrencyInfo(c.id)
+			if info and info.name and info.name:lower():find("coupon") then return true end
+		end
+	end
+	return false
+end
 local NEIGHBORHOOD_ZONES = { ["Founder's Point"] = true, ["Razorwind Shores"] = true }
 
 local function DB()
@@ -99,13 +132,13 @@ local function EndeavorLabel(row)
 	local known = db.endeavorDecor[row.id]
 	if known then return known.title or "an endeavor" end
 	if src.vendor then
-		local learned = db.endeavorVendors[src.vendor]
-		local builtin = KNOWN_ENDEAVOR_VENDORS[src.vendor]
+		local learned = LearnedVendor(src.vendor)
+		local builtin = KnownVendor(src.vendor)
 		local inNeighborhood = (src.mainZone and NEIGHBORHOOD_ZONES[src.mainZone])
 			or (src.subZone and NEIGHBORHOOD_ZONES[src.subZone])
 			or (src.zone and NEIGHBORHOOD_ZONES[ns.MainZone(src.zone) or ""])
 		if learned and inNeighborhood ~= false then return learned.title or (builtin and builtin.theme) or "an endeavor" end
-		if builtin and (inNeighborhood or (src.costText and src.costText:lower():find("coupon"))) then return builtin.theme end
+		if builtin and (builtin.anywhere or inNeighborhood or PaidWithCoupons(src)) then return builtin.theme end
 	end
 	for _, line in ipairs(src.parsed and src.parsed.lines or {}) do
 		local val = line:match("^[Ee]ndeavor:%s*(.+)$")
@@ -117,7 +150,8 @@ end
 local function IsActiveEndeavorItem(row, e)
 	if e.decor[row.id] then return true end
 	local src = row.source or {}
-	local v = src.vendor and DB().endeavorVendors[src.vendor]
+	DB()
+	local v = LearnedVendor(src.vendor)
 	return v and v.id == e.id
 end
 

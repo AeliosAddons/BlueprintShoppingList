@@ -3,6 +3,14 @@
 Version numbers: the last number goes up for fixes, the middle number for new features.
 Bump `## Version:` in `BlueprintShoppingList.toc` to match the newest entry here.
 
+## 1.19.2
+- More endeavor vendors are recognized. When their endeavor isn't the one running in your neighborhood, their decor goes under Temporarily Unavailable:
+  - Hesta Forlath (Artistic Aid);
+  - Pascal-K1N6 (Moderate Mechanization);
+  - Throska (Knock-off Amani).
+- Endeavor vendor names now match however they're written, with or without hyphens and in any capitalization ("Pascal-K1n6" or "Pascal K1N6").
+- Decor paid for with Community Coupons is recognized as endeavor decor again. This broke in 1.17.2, when currency prices started being read as real costs.
+
 ## 1.19.1
 - "Buy blueprint list" now handles every kind of price: gold, currencies (Resonance Crystals, Anima, Garrison Resources and so on) and item costs.
   - The confirmation lists the total for each one and shows in red what you're short of. The button's tooltip gives each item's full price.

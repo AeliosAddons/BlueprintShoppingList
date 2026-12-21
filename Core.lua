@@ -129,6 +129,76 @@ local function ParseMoney(s)
 	return nil
 end
 
+-- Currencies in source text: "1200 |T<icon>|t", a |Hcurrency:ID|h link, or "1200 Resonance Crystals".
+-- The icon/name -> currency index is built once, the first time it's needed.
+local currencyByIcon, currencyByName
+local function BuildCurrencyIndex()
+	currencyByIcon, currencyByName = {}, {}
+	if not (C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo) then return end
+	for id = 1, 5000 do
+		local info = C_CurrencyInfo.GetCurrencyInfo(id)
+		if info and info.name and info.name ~= "" then
+			local known = info.discovered or (info.quantity or 0) > 0
+			local icon = info.iconFileID
+			-- Several currencies can share an icon: prefer one you've seen.
+			if icon and (not currencyByIcon[icon] or (known and not currencyByIcon[icon].known)) then
+				currencyByIcon[icon] = { id = id, known = known }
+			end
+			local n = info.name:lower()
+			if not currencyByName[n] or (known and not currencyByName[n].known) then
+				currencyByName[n] = { id = id, known = known }
+			end
+		end
+	end
+end
+
+local function IconToFileID(tex)
+	tex = tex:match("^([^:]+)") or tex
+	local n = tonumber(tex)
+	if n then return n end
+	if GetFileIDFromPath then return GetFileIDFromPath(tex) end
+	return nil
+end
+
+local COIN_WORDS = { "gold", "silver", "copper", "coin" }
+function ns.ParseCurrencyCosts(raw)
+	local out = {}
+	if not raw or raw == "" then return out end
+	local seen = {}
+	local function Add(id, num)
+		local n = tonumber((tostring(num):gsub("[%.,]", "")))
+		if id and n and n > 0 and not seen[id] then
+			seen[id] = true
+			table.insert(out, { kind = "currency", id = id, amount = n })
+		end
+	end
+	-- 1) Currency links.
+	for num, id in raw:gmatch("([%d%.,]+)%s*|c?%x*|Hcurrency:(%d+)") do Add(tonumber(id), num) end
+	for id, num in raw:gmatch("|Hcurrency:(%d+)[^|]*|h.-|h%s*x?%s*([%d%.,]+)") do Add(tonumber(id), num) end
+	-- 2) A number followed by a (non-coin) icon.
+	for num, tex in raw:gmatch("([%d%.,]+)%s*|T([^|]+)|t") do
+		local low = tex:lower()
+		local coin = false
+		for _, w in ipairs(COIN_WORDS) do if low:find(w, 1, true) then coin = true break end end
+		if not coin then
+			if not currencyByIcon then BuildCurrencyIndex() end
+			local fid = IconToFileID(tex)
+			local hit = fid and currencyByIcon[fid]
+			if hit then Add(hit.id, num) end
+		end
+	end
+	-- 3) A number followed by a currency name.
+	if #out == 0 then
+		local plain = StripIcons(StripCodes(raw))
+		for num, words in plain:gmatch("([%d%.,]+)%s+([%a][%a%s'%-]+)") do
+			if not currencyByName then BuildCurrencyIndex() end
+			local hit = currencyByName[strtrim(words):lower()]
+			if hit then Add(hit.id, num) end
+		end
+	end
+	return out
+end
+
 -- Words that mean "you have to do something first", not "go buy it".
 local REQUIREMENT_KEYS = { "reputation", "renown", "achievement", "quest", "profession", "faction", "requires", "standing", "rank" }
 local NONVENDOR_KEYS = { "drop", "quest", "achievement", "profession", "crafted", "treasure", "promotion", "shop", "trading post", "world event", "pvp" }
@@ -162,10 +232,13 @@ function ns.ParseSource(text)
 					if not block.costText then
 						block.costText = val
 						block.copper = ParseMoney(val)
+						-- Use the raw line: currency links are stripped from "val".
+						block.currencyCosts = ns.ParseCurrencyCosts(rawLine:match(":%s*(.*)$") or rawLine)
 					end
 					if not out.costText then
 						out.costText = val
 						out.copper = ParseMoney(val)
+						out.currencyCosts = block.currencyCosts
 					end
 				else
 					for _, word in ipairs(REQUIREMENT_KEYS) do
@@ -428,11 +501,13 @@ function BSL:ResolveSource(row)
 		if not src.mainZone then src.mainZone, src.subZone = ns.ResolveZone(bZone) end
 	end
 	if not src.copper and #src.costs == 0 then
-		local copper, costText = block.copper, block.costText
-		if not costText then copper, costText = parsed.copper, parsed.costText end
+		local copper, costText, currencies = block.copper, block.costText, block.currencyCosts
+		if not costText then copper, costText, currencies = parsed.copper, parsed.costText, parsed.currencyCosts end
 		src.copper = copper
-		if not copper and costText then
-			src.costText = costText -- non-gold cost we can't convert (e.g. a currency icon)
+		-- Currency prices (Resonance Crystals, etc.) count toward the totals too.
+		for _, c in ipairs(currencies or {}) do table.insert(src.costs, c) end
+		if not copper and #src.costs == 0 and costText then
+			src.costText = costText -- a cost we couldn't recognise; shown as-is
 		end
 	end
 	src.alternatives = (parsed.vendors and #parsed.vendors > 1) and parsed.vendors or nil

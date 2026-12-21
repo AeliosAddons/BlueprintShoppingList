@@ -3,6 +3,9 @@
 Version numbers: the last number goes up for fixes, the middle number for new features.
 Bump `## Version:` in `BlueprintShoppingList.toc` to match the newest entry here.
 
+## 1.17.2
+- Currency prices from the decor catalog (Resonance Crystals and the like) now count toward "Cost of what's missing" and the "Short" warnings. Before, they were only shown on the item's row, and only gold or prices from vendors you'd opened were added up.
+
 ## 1.17.1
 - Undermine is now its own zone instead of being grouped under The Ringing Deeps, where Blizzard's map tree files it. Siren Isle, K'aresh, Korthia, Zereth Mortis, Mechagon Island and Nazjatar are kept separate too.
 

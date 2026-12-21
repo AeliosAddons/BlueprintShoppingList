@@ -3,6 +3,9 @@
 Version numbers: the last number goes up for fixes, the middle number for new features.
 Bump `## Version:` in `BlueprintShoppingList.toc` to match the newest entry here.
 
+## 1.16.1
+- Back to the plain map icon (from 1.14.2) on vendor bars. The gold pin still showed a plus sign.
+
 ## 1.16.0
 - New Auction House list: when you open the Auction House, a small window beside it shows only the missing decor you can buy there: crafted (profession) decor and dyes, plus anything with an Auction House price. Decor is listed first, then dyes, with the cost of each and an estimated total.
 - Click an item in it to search the Auction House for that exact name. Shift-click links it in chat.

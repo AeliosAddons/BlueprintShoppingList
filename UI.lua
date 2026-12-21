@@ -1285,6 +1285,7 @@ end
 
 function UI:Refresh()
 	if self.RefreshMini then self:RefreshMini() end
+	if ns.AH then ns.AH:Refresh() end
 	if not self.frame or not self.frame:IsShown() then return end
 	self:ReleaseAll()
 	self.y, self.rowCount = 0, 0
@@ -1347,6 +1348,8 @@ SlashCmdList.BLUEPRINTSHOPPINGLIST = function(msg)
 		ns.db.settings.pingTarget = ns.db.settings.pingTarget == false
 		ns.Print("Ping targeted vendors: " .. (ns.db.settings.pingTarget and "on" or "off"))
 		if ns.Nav then ns.Nav:ApplyTarget() end
+	elseif cmd == "ah" or cmd == "auction" then
+		if ns.AH then ns.AH:Toggle() end
 	elseif cmd == "debug" then
 		ns.debug = not ns.debug
 		ns.Print("Debug messages " .. (ns.debug and "on" or "off") .. ".")
@@ -1374,7 +1377,7 @@ SlashCmdList.BLUEPRINTSHOPPINGLIST = function(msg)
 		ns.Print("Forgot all saved vendor prices.")
 		BSL:Recompute()
 	elseif cmd == "help" then
-		ns.Print("/bsl - open the window   /bsl <code> - load a blueprint   /bsl settings   /bsl mini / max   /bsl minimap (show/hide the minimap button)   /bsl mark, /bsl ping (turn the marker or ping on/off)   /bsl refresh   /bsl pin (map pin on the selected vendor)   /bsl print   /bsl unignore (clear ignored items)   /bsl forget (clear saved vendor prices)")
+		ns.Print("/bsl - open the window   /bsl <code> - load a blueprint   /bsl settings   /bsl ah (Auction House list)   /bsl mini / max   /bsl minimap (show/hide the minimap button)   /bsl mark, /bsl ping (turn the marker or ping on/off)   /bsl refresh   /bsl pin (map pin on the selected vendor)   /bsl print   /bsl unignore (clear ignored items)   /bsl forget (clear saved vendor prices)")
 	else
 		UI:Show()
 		UI.editBox:SetText(msg)

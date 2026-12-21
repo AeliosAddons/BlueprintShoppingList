@@ -200,6 +200,9 @@ function ns.AuctionPrice(itemID)
 		local ok, price = pcall(TSM_API.GetCustomPriceValue, "DBMinBuyout", "i:" .. itemID)
 		if ok and price and price > 0 then return price, "TSM" end
 	end
+	-- Lowest price seen in your own Auction House searches.
+	local seen = ns.SeenAuctionPrice and ns.SeenAuctionPrice(itemID)
+	if seen then return seen, "your Auction House searches" end
 	return nil
 end
 

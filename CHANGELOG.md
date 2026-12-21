@@ -3,6 +3,12 @@
 Version numbers: the last number goes up for fixes, the middle number for new features.
 Bump `## Version:` in `BlueprintShoppingList.toc` to match the newest entry here.
 
+## 1.16.0
+- New Auction House list: when you open the Auction House, a small window beside it shows only the missing decor you can buy there: crafted (profession) decor and dyes, plus anything with an Auction House price. Decor is listed first, then dyes, with the cost of each and an estimated total.
+- Click an item in it to search the Auction House for that exact name. Shift-click links it in chat.
+- The lowest prices from your Auction House searches are remembered and used in the shopping list too, so you get prices without Auctionator or TSM.
+- Can be turned off in the options. `/bsl ah` opens it by hand.
+
 ## 1.15.0
 - Dyes have their own section in the shopping list: anything the blueprint lists as a dye, or anything named "... Housing Dye". They no longer show under "Source unknown" or under a vendor. Prices come from Auctionator or TSM, or from a vendor once you've opened one that sells them.
 

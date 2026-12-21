@@ -17,6 +17,9 @@ Options > AddOns > Blueprint Shopping List, or the gear button in the window, or
 - **Raid marker** placed on targeted vendors (or none), **ping**, **map pin on click**, and **automatic vendor choice** for the keybind.
 - **Count bag items as owned**, **Auction House prices**, **chat messages** when items are ticked off, and **minimap button**.
 
+### Auction House list
+When you open the Auction House, a small window beside it lists only the missing decor you can buy there: crafted decor, dyes, and anything with an Auction House price. Click an item to search for it, or Shift-click to link it. Prices from your searches are remembered and used everywhere in the addon. Turn it off in the options, or open it by hand with `/bsl ah`.
+
 ### Minimap button
 A round minimap button with the Icy Cabin Burrow icon. Click it to open or close the window, right-click to switch between the full window and the mini tracker, and drag it to move it around the minimap edge. Hovering shows how many pieces are left and the gold total. The addon is also listed in the game's addon compartment menu by the minimap. `/bsl minimap` hides or shows the button.
 

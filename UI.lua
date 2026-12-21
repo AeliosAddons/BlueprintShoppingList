@@ -486,13 +486,19 @@ function ns.CreateVendorMapButton(bar, size, rightOffset)
 	btn:SetPoint("RIGHT", rightOffset, 0)
 	btn:SetFrameLevel(bar:GetFrameLevel() + 2)
 	btn.icon = btn:CreateTexture(nil, "ARTWORK")
-	btn.icon:SetAtlas("Waypoint-MapPin-Untracked")
-	btn.icon:SetSize(size * 0.8, size)
+	-- A plain map icon: the pin atlases turn to mush at this size.
+	btn.icon:SetTexture("Interface\\Icons\\INV_Misc_Map_01")
+	btn.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	btn.icon:SetSize(size, size)
 	btn.icon:SetPoint("CENTER")
+	btn.border = btn:CreateTexture(nil, "OVERLAY")
+	btn.border:SetTexture("Interface\\Common\\WhiteIconFrame")
+	btn.border:SetVertexColor(0.55, 0.45, 0.3)
+	btn.border:SetPoint("TOPLEFT", btn.icon, -1, 1)
+	btn.border:SetPoint("BOTTOMRIGHT", btn.icon, 1, -1)
 	btn.hl = btn:CreateTexture(nil, "HIGHLIGHT")
-	btn.hl:SetAtlas("Waypoint-MapPin-Highlight")
-	btn.hl:SetSize(size * 0.8, size)
-	btn.hl:SetPoint("CENTER")
+	btn.hl:SetTexture("Interface\\Buttons\\ButtonHilight-Square")
+	btn.hl:SetAllPoints(btn.icon)
 	btn.hl:SetBlendMode("ADD")
 	-- thin divider so it reads as a separate button
 	btn.sep = btn:CreateTexture(nil, "ARTWORK")
@@ -551,7 +557,10 @@ local function NewVendor(parent)
 		if button == "RightButton" then
 			ns.Nav:PinGroup(s.group)
 		else
-			-- Only reached in combat (otherwise the secure overlay takes the click).
+			-- Normally only reached in combat (otherwise the secure overlay takes the click).
+			if not InCombatLockdown() then
+				ns.Print("That click didn't reach the targeting button, so nothing was targeted. Move the mouse off the bar and back on, then click again." .. (ns.debug and " |cff888888(debug: bar got the click)|r" or ""))
+			end
 			ns.Nav:Select(s.group)
 			if ns.db.settings.pinOnClick ~= false then ns.Nav:PinGroup(s.group) end
 		end
@@ -1323,6 +1332,9 @@ SlashCmdList.BLUEPRINTSHOPPINGLIST = function(msg)
 		ns.db.settings.pingTarget = ns.db.settings.pingTarget == false
 		ns.Print("Ping targeted vendors: " .. (ns.db.settings.pingTarget and "on" or "off"))
 		if ns.Nav then ns.Nav:ApplyTarget() end
+	elseif cmd == "debug" then
+		ns.debug = not ns.debug
+		ns.Print("Debug messages " .. (ns.debug and "on" or "off") .. ".")
 	elseif cmd == "settings" or cmd == "options" or cmd == "config" then
 		ns.OpenSettings()
 	elseif cmd == "minimap" then

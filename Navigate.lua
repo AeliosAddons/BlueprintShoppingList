@@ -311,6 +311,19 @@ local function CreateOverlay()
 		if button == "RightButton" then
 			Nav:PinGroup(g)
 		else
+			-- The macro has run by now: say whether it found the vendor.
+			local want = CleanName(g.title)
+			local got = UnitExists("target") and UnitName("target")
+			if issecretvalue and got and issecretvalue(got) then got = nil end
+			if ns.debug then
+				ns.Print("|cff888888debug|r macro ran:\n" .. tostring(self:GetAttribute("macrotext1")))
+				ns.Print("|cff888888debug|r target now: " .. tostring(got))
+			end
+			if got and SameName(got, want) then
+				if ns.debug then ns.Print("|cff888888debug|r targeted " .. got) end
+			else
+				ns.Print(("Couldn't target %s. They need to be on screen and fairly close. Friendly NPC nameplates (Options > Nameplates) help."):format(want or "the vendor"))
+			end
 			Nav:Select(g)
 			if ns.db.settings.pinOnClick ~= false then Nav:PinGroup(g) end
 		end
@@ -342,8 +355,9 @@ function Nav:AttachOverlay(header, group)
 	overlay:SetPoint("TOPLEFT", header, "TOPLEFT")
 	-- Leave the map icon on the right of the bar uncovered: it opens the map instead.
 	overlay:SetPoint("BOTTOMRIGHT", header, "BOTTOMRIGHT", -(header.overlayInsetRight or 0), 0)
-	overlay:SetFrameStrata(header:GetFrameStrata())
-	overlay:SetFrameLevel(header:GetFrameLevel() + 5)
+	-- Always on top of the window, whatever the window's own level is.
+	overlay:SetFrameStrata("DIALOG")
+	overlay:SetFrameLevel(50)
 	overlay:Show()
 	return true
 end

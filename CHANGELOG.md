@@ -3,6 +3,12 @@
 Version numbers: the last number goes up for fixes, the middle number for new features.
 Bump `## Version:` in `BlueprintShoppingList.toc` to match the newest entry here.
 
+## 1.14.2
+- The map icon on vendor bars is now a plain map icon with a thin border. The pin artwork didn't stay readable at that size.
+- The invisible targeting button now always sits on top of the window, so the window's own layering can't cover it.
+- After clicking a vendor bar, chat tells you if the vendor couldn't be targeted, or if the click never reached the targeting button.
+- `/bsl debug` prints the macro that ran and what ended up targeted.
+
 ## 1.14.1
 - Fixed Lua errors after 1.14.0 ("attempt to index field 'db'", e.g. when opening a vendor). The new options code ran before the saved data was loaded, so the addon never finished setting up.
 - Added `tests/load_test.lua`, which loads the addon in TOC order like the game does, to catch this kind of problem.

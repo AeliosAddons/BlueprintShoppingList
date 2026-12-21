@@ -3,6 +3,9 @@
 Version numbers: the last number goes up for fixes, the middle number for new features.
 Bump `## Version:` in `BlueprintShoppingList.toc` to match the newest entry here.
 
+## 1.17.1
+- Undermine is now its own zone instead of being grouped under The Ringing Deeps, where Blizzard's map tree files it. Siren Isle, K'aresh, Korthia, Zereth Mortis, Mechagon Island and Nazjatar are kept separate too.
+
 ## 1.17.0
 - New **Learn decor** button. After "Buy blueprint list" finishes and the vendor closes, it appears with a count of the blueprint decor in your bags. Each click uses the next item, adding it to your house chest.
   - Blizzard requires a separate click or key press for each item, so it can't learn them all at once.

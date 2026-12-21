@@ -306,6 +306,10 @@ local KNOWN_CITIES = {
 	["stormwind city"] = true, ["orgrimmar"] = true, ["ironforge"] = true, ["thunder bluff"] = true,
 	["undercity"] = true, ["the exodar"] = true, ["darnassus"] = true, ["founder's point"] = true,
 	["razorwind shores"] = true,
+	-- Not cities, but zones of their own that Blizzard's map tree files under
+	-- another zone (Undermine sits under The Ringing Deeps). Keep them separate.
+	["undermine"] = true, ["siren isle"] = true, ["k'aresh"] = true, ["korthia"] = true,
+	["zereth mortis"] = true, ["mechagon island"] = true, ["nazjatar"] = true,
 }
 local function IsCity(info)
 	if not info then return false end

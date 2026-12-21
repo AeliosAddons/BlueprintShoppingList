@@ -1,4 +1,6 @@
 <Bindings>
 	<Binding name="CLICK BlueprintShoppingListTargetButton:LeftButton" header="BLUEPRINTSHOPPINGLIST" category="ADDONS">
 	</Binding>
+	<Binding name="CLICK BlueprintShoppingListLearnButton:LeftButton" category="ADDONS">
+	</Binding>
 </Bindings>

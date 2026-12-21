@@ -194,6 +194,7 @@ local function DoBuy(matches)
 			StopBuying()
 			ns.Print(("Bought %d item(s)."):format(bought))
 			C_Timer.After(1.5, function() BSL:Reload(true) end)
+			if bought > 0 and ns.Learn then ns.Learn:AfterBuying() end
 			-- Done: close the vendor (after a moment, so the last purchase goes through).
 			if finished and bought > 0 and ns.db.settings.closeAfterBuying ~= false then
 				C_Timer.After(0.6, function()

@@ -19,6 +19,7 @@ local DEFAULTS = {
 	showMinimap = true,
 	ahWindow = true,            -- Auction House list beside the Auction House
 	closeAfterBuying = true,    -- close the vendor when "Buy blueprint list" finishes
+	learnAfterBuying = true,    -- show the "Learn decor" button after buying
 }
 
 local MARKERS = {
@@ -101,6 +102,8 @@ local function Build()
 		"Prints a line like \"Large Warrens Candle (2 / 3)\" when you get a piece.")
 	Settings.CreateCheckbox(category, Proxy("closeAfterBuying", Settings.VarType.Boolean, "Close the vendor after buying the list", DEFAULTS.closeAfterBuying),
 		"When \"Buy blueprint list\" has bought everything, close the vendor window.")
+	Settings.CreateCheckbox(category, Proxy("learnAfterBuying", Settings.VarType.Boolean, "Show the Learn decor button after buying", DEFAULTS.learnAfterBuying),
+		"After \"Buy blueprint list\", show a button that adds the decor in your bags to your house chest, one item per click (Blizzard requires a click for each).")
 	Settings.CreateCheckbox(category, Proxy("ahWindow", Settings.VarType.Boolean, "Auction House list", DEFAULTS.ahWindow),
 		"When you open the Auction House, show a small list beside it with only the missing decor you can buy there (crafted decor and dyes). Click an item to search for it. /bsl ah opens it by hand.")
 	Settings.CreateCheckbox(category, Proxy("showMinimap", Settings.VarType.Boolean, "Show minimap button", DEFAULTS.showMinimap, "minimap"))

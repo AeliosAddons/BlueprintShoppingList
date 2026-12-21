@@ -27,6 +27,7 @@ local function DecorIDForItem(itemID)
 	decorForItem[itemID] = id
 	return id or nil
 end
+ns.DecorIDForItem = DecorIDForItem
 
 -- Counts decor items in your bags: { [decorID] = count }
 function Live:ScanBags()

@@ -3,6 +3,12 @@
 Version numbers: the last number goes up for fixes, the middle number for new features.
 Bump `## Version:` in `BlueprintShoppingList.toc` to match the newest entry here.
 
+## 1.17.0
+- New **Learn decor** button. After "Buy blueprint list" finishes and the vendor closes, it appears with a count of the blueprint decor in your bags. Each click uses the next item, adding it to your house chest.
+  - Blizzard requires a separate click or key press for each item, so it can't learn them all at once.
+  - It's hidden while a vendor is open, because using a bag item there sells it.
+  - It also has a keybind and `/bsl learn`. Shift-drag to move it. An option turns it off.
+
 ## 1.16.3
 - "Buy blueprint list" closes the vendor window when it has bought everything. You can turn this off in the options.
 - The "Buy blueprint list" button now sits next to the Merchant and Buyback tabs, sized to fit its text.

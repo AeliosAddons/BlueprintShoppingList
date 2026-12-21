@@ -18,6 +18,8 @@ Options > AddOns > Blueprint Shopping List, or the gear button in the window, or
 - **Count bag items as owned**, **Auction House prices**, **chat messages** when items are ticked off, and **minimap button**.
 
 ### Auction House list
+After "Buy blueprint list" finishes and the vendor closes, a **Learn decor** button appears. Each click uses the next blueprint decor in your bags, which adds it to your house chest. Blizzard needs a separate click for each item, so it can't be done all at once; you can also bind a key to it. Shift-drag to move it, or open it any time with `/bsl learn`.
+
 When you open the Auction House, a small window beside it lists only the missing decor you can buy there: crafted decor, dyes, and anything with an Auction House price. Click an item to search for it, or Shift-click to link it. Prices from your searches are remembered and used everywhere in the addon. Turn it off in the options, or open it by hand with `/bsl ah`.
 
 ### Minimap button

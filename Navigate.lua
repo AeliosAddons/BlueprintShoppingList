@@ -23,6 +23,7 @@ local CT = Enum.HousingBlueprintContentType
 
 BINDING_HEADER_BLUEPRINTSHOPPINGLIST = "Blueprint Shopping List"
 _G["BINDING_NAME_CLICK BlueprintShoppingListTargetButton:LeftButton"] = "Target, mark and ping the chosen vendor"
+_G["BINDING_NAME_CLICK BlueprintShoppingListLearnButton:LeftButton"] = "Learn the next blueprint decor in your bags"
 
 ---------------------------------------------------------------------------
 -- Finding a vendor's location

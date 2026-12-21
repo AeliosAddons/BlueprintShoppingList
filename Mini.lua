@@ -133,9 +133,7 @@ local function NewVendorLine(parent)
 	Fill(b.sel, 0.36, 0.9, 0.36, 1)
 	b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetAllPoints()
 	Fill(b.hl, 1, 0.82, 0, 0.10)
-	b.pin = b:CreateTexture(nil, "ARTWORK")
-	b.pin:SetSize(16, 16); b.pin:SetPoint("RIGHT", -4, 0)
-	b.pin:SetAtlas("waypoint-mappin-minimap-untracked")
+	b.pin = ns.CreateVendorMapButton(b, 15, -2)
 	b.total = b:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
 	b.total:SetPoint("RIGHT", b.pin, "LEFT", -4, 0)
 	b.name = b:CreateFontString(nil, "ARTWORK", "GameFontNormal")
@@ -145,7 +143,7 @@ local function NewVendorLine(parent)
 	b:SetScript("OnClick", function(s, button)
 		if not s.group then return end
 		if button == "RightButton" then ns.Nav:PinGroup(s.group)
-		else ns.Nav:Select(s.group); if not IsShiftKeyDown() then ns.Nav:PinGroup(s.group) end end
+		else ns.Nav:Select(s.group); if ns.db.settings.pinOnClick ~= false then ns.Nav:PinGroup(s.group) end end
 	end)
 	b.ShowTooltip = function(s, owner)
 		if not s.group then return end

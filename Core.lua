@@ -24,7 +24,8 @@ local function InitDB()
 	db.vendors = db.vendors or {}     -- [key] = { [vendorKey] = record }  (learned at merchants)
 	db.recent = db.recent or {}       -- recent share codes, newest first
 	db.settings = db.settings or { showOwned = false, useAuctionPrices = true }
-	db.ignored = db.ignored or {}     -- [key] = true: items you've chosen not to buy (all blueprints)
+	db.ignored = db.ignored or {}
+	if ns.ApplyDefaults then ns.ApplyDefaults() end     -- [key] = true: items you've chosen not to buy (all blueprints)
 	ns.db = db
 end
 
@@ -144,11 +145,24 @@ function ns.ParseSource(text)
 			if key then
 				local k = key:lower()
 				local plain = strtrim(StripIcons(val))
+				-- Some decor lists several vendors (one per neighborhood, say). Each "Vendor:" line
+				-- starts a new block; the zone and cost lines after it belong to that vendor.
+				out.vendors = out.vendors or {}
+				local block = out.vendors[#out.vendors]
 				if k:find("vendor") then
+					block = { vendor = plain }
+					table.insert(out.vendors, block)
 					if not out.vendor then out.vendor = plain end
 				elseif k:find("zone") or k:find("location") then
+					if not block then block = {}; table.insert(out.vendors, block) end
+					block.zone = block.zone or plain
 					if not out.zone then out.zone = plain end
 				elseif k:find("cost") or k:find("price") then
+					if not block then block = {}; table.insert(out.vendors, block) end
+					if not block.costText then
+						block.costText = val
+						block.copper = ParseMoney(val)
+					end
 					if not out.costText then
 						out.costText = val
 						out.copper = ParseMoney(val)
@@ -193,16 +207,44 @@ end
 -- Resolving where a missing piece comes from
 ---------------------------------------------------------------------------
 -- Best vendor we've personally visited that sells this key.
+---------------------------------------------------------------------------
+-- Default neighborhood: when something is sold in both Founder's Point and
+-- Razorwind Shores, suggest the vendor in yours.
+---------------------------------------------------------------------------
+ns.NEIGHBORHOODS = { founders = "Founder's Point", razorwind = "Razorwind Shores" }
+
+function ns.PreferredNeighborhood()
+	local choice = ns.db and ns.db.settings.neighborhood or "auto"
+	if ns.NEIGHBORHOODS[choice] then return ns.NEIGHBORHOODS[choice] end
+	return UnitFactionGroup("player") == "Horde" and ns.NEIGHBORHOODS.razorwind or ns.NEIGHBORHOODS.founders
+end
+
+local function ZoneIs(text, name)
+	if not text or not name then return false end
+	return text:lower():find(name:lower(), 1, true) ~= nil
+end
+ns.ZoneIs = ZoneIs
+
+local function IsNeighborhood(text)
+	return ZoneIs(text, ns.NEIGHBORHOODS.founders) or ZoneIs(text, ns.NEIGHBORHOODS.razorwind)
+end
+
 function ns.BestScannedVendor(key)
 	local byVendor = ns.db.vendors[key]
 	if not byVendor then return nil end
+	local pref = ns.PreferredNeighborhood()
+	local function Score(rec)
+		-- Your neighborhood first, then vendors you can buy from.
+		local where = rec.mainZone or rec.zone
+		return (ZoneIs(where, pref) and 2 or 0) + (rec.usable and 1 or 0)
+	end
 	local best
 	for _, rec in pairs(byVendor) do
 		if not best then
 			best = rec
 		else
-			-- Prefer vendors you can buy from, then cheaper gold price, then most recent.
-			local a, b = rec.usable and 1 or 0, best.usable and 1 or 0
+			-- Then cheaper gold price, then most recent.
+			local a, b = Score(rec), Score(best)
 			if a > b or (a == b and (rec.copper or 0) < (best.copper or 0))
 				or (a == b and (rec.copper or 0) == (best.copper or 0) and (rec.time or 0) > (best.time or 0)) then
 				best = rec
@@ -321,8 +363,23 @@ function BSL:ResolveSource(row)
 	local parsed = ns.ParseSource(row.sourceText)
 	src.parsed = parsed
 
+	-- If the catalog lists a vendor in your default neighborhood, that's the one to suggest.
+	local pref = ns.PreferredNeighborhood()
+	local prefBlock
+	for _, b in ipairs(parsed.vendors or {}) do
+		if b.vendor and ZoneIs(b.zone, pref) then prefBlock = b; break end
+	end
+	local chosenBlock = prefBlock
+	if not chosenBlock then
+		for _, b in ipairs(parsed.vendors or {}) do
+			if b.vendor then chosenBlock = b; break end
+		end
+	end
+
 	-- 1) Something we saw with our own eyes at a merchant: exact price + exact requirements.
 	local rec = row.key and ns.BestScannedVendor(row.key)
+	-- ...unless it's in the other neighborhood and yours sells it too.
+	if rec and prefBlock and not ZoneIs(rec.mainZone or rec.zone, pref) then rec = nil end
 	if rec then
 		src.kind = "scanned"
 		src.vendor, src.zone = rec.vendor, rec.zone
@@ -342,6 +399,8 @@ function BSL:ResolveSource(row)
 	-- 2) The game's own content tracking (vendor name/zone, currency costs).
 	if row.type == CT.Decor then
 		local info = TrackingVendor(row.id)
+		-- Tracking picks one seller; don't let it override your neighborhood's vendor.
+		if info and prefBlock and not ZoneIs(info.zoneName, pref) then info = nil end
 		if info then
 			src.kind = "tracking"
 			src.vendor, src.zone = info.creatureName, info.zoneName
@@ -352,19 +411,24 @@ function BSL:ResolveSource(row)
 		end
 	end
 
-	-- 3) The catalog source text.
-	if parsed.vendor then
+	-- 3) The catalog source text (your neighborhood's vendor if it lists one, else the first).
+	local block = chosenBlock or {}
+	local bVendor, bZone = block.vendor or parsed.vendor, block.zone or parsed.zone
+	if bVendor then
 		src.kind = src.kind or "catalog"
-		src.vendor = src.vendor or parsed.vendor
-		src.zone = src.zone or parsed.zone
-		if not src.mainZone then src.mainZone, src.subZone = ns.ResolveZone(parsed.zone) end
+		src.vendor = src.vendor or bVendor
+		src.zone = src.zone or bZone
+		if not src.mainZone then src.mainZone, src.subZone = ns.ResolveZone(bZone) end
 	end
 	if not src.copper and #src.costs == 0 then
-		src.copper = parsed.copper
-		if not parsed.copper and parsed.costText then
-			src.costText = parsed.costText -- non-gold cost we can't convert (e.g. a currency icon)
+		local copper, costText = block.copper, block.costText
+		if not costText then copper, costText = parsed.copper, parsed.costText end
+		src.copper = copper
+		if not copper and costText then
+			src.costText = costText -- non-gold cost we can't convert (e.g. a currency icon)
 		end
 	end
+	src.alternatives = (parsed.vendors and #parsed.vendors > 1) and parsed.vendors or nil
 	for _, r in ipairs(parsed.reqs) do table.insert(src.reqs, r) end
 
 	-- 4) Not a vendor item: crafted, dropped, achievement, quest...

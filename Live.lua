@@ -63,7 +63,7 @@ function Live:Apply(list)
 				local gained = (row.stored + row.placed) - row.baseOwned
 				serverMissing = math.max(0, math.min(row.total, (row.serverMissing or 0) - gained))
 			end
-			row.inBag = bags[row.id] or 0
+			row.inBag = (ns.db.settings.countBags ~= false) and (bags[row.id] or 0) or 0
 			-- Pieces in your bags count as owned: you don't need to buy them.
 			row.missing = math.max(0, serverMissing - row.inBag)
 			row.have = row.total - row.missing
@@ -119,7 +119,7 @@ local function QueueApply(resync)
 		Live:Apply()
 		-- Say when something on the list gets ticked off.
 		for i, row in ipairs(BSL.list.buyable) do
-			if (before[i] or 0) > 0 and row.missing < before[i] and not row.ignored then
+			if (before[i] or 0) > 0 and row.missing < before[i] and not row.ignored and ns.db.settings.liveMessages ~= false then
 				local done = row.missing == 0
 				ns.Print(("%s %s(%d / %d)|r%s"):format(row.name or "?", done and "|cff5ce65c" or "|cffffd100", row.have, row.total, done and " - done!" or ""))
 			end

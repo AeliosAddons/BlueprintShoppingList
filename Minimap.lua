@@ -50,11 +50,13 @@ local function Tooltip(self)
 	GameTooltip:AddLine(" ")
 	GameTooltip:AddLine("Click: open or close", 0, 1, 0)
 	GameTooltip:AddLine("Right-click: switch full / mini", 0, 1, 0)
+	GameTooltip:AddLine("Shift-click: options", 0, 1, 0)
 	GameTooltip:AddLine("Drag: move this button", 0, 1, 0)
 	GameTooltip:Show()
 end
 
 local function OnClick(_, mouse)
+	if IsShiftKeyDown() and ns.OpenSettings then ns.OpenSettings(); return end
 	if mouse == "RightButton" then
 		if ns.db.settings.minimized then UI:Maximize() else UI:Minimize() end
 		return
@@ -106,13 +108,17 @@ local function Create()
 	button:SetScript("OnMouseUp", function() icon:SetPoint("TOPLEFT", 7, -6) end)
 
 	UpdatePosition()
-	button:SetShown(not ns.db.settings.hideMinimap)
+	button:SetShown(ns.db.settings.showMinimap ~= false)
+end
+
+function ns.SetMinimapShown(shown)
+	ns.db.settings.showMinimap = shown and true or false
+	if button then button:SetShown(ns.db.settings.showMinimap) end
 end
 
 function ns.ToggleMinimapButton()
-	ns.db.settings.hideMinimap = not ns.db.settings.hideMinimap
-	if button then button:SetShown(not ns.db.settings.hideMinimap) end
-	ns.Print(ns.db.settings.hideMinimap and "Minimap button hidden (/bsl minimap to show it again)." or "Minimap button shown.")
+	ns.SetMinimapShown(ns.db.settings.showMinimap == false)
+	ns.Print(ns.db.settings.showMinimap and "Minimap button shown." or "Minimap button hidden (/bsl minimap or the options panel to show it again).")
 end
 
 local f = CreateFrame("Frame")

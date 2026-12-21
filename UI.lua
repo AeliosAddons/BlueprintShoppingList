@@ -151,6 +151,16 @@ function UI:Create()
 	Tooltip(maxMin.MinimizeButton, "Minimize", "Switch to a small tracker that shows only what you can buy in your current zone.")
 	self.maxMin = maxMin
 
+	-- Options (gear), left of minimize
+	local gear = CreateFrame("Button", nil, f)
+	gear:SetSize(20, 20)
+	gear:SetPoint("RIGHT", maxMin, "LEFT", -2, 0)
+	gear:SetFrameLevel(close:GetFrameLevel() + 1)
+	gear:SetNormalTexture("Interface\\Buttons\\UI-OptionsButton")
+	gear:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+	gear:SetScript("OnClick", function() ns.OpenSettings() end)
+	Tooltip(gear, "Options", "Default neighborhood, raid marker, ping, bags, Auction House prices and more.")
+
 	-- Code input row
 	local eb = CreateFrame("EditBox", nil, f, "InputBoxInstructionsTemplate")
 	eb:SetSize(230, 22)
@@ -468,6 +478,42 @@ function UI:AddExpansion(e, isHere, gap)
 	return collapsed
 end
 
+-- The map icon on a vendor bar: its own button (not covered by the click-to-target overlay).
+-- Click: put the map pin on the vendor and open the world map there.
+function ns.CreateVendorMapButton(bar, size, rightOffset)
+	local btn = CreateFrame("Button", nil, bar)
+	btn:SetSize(size + 8, size + 6)
+	btn:SetPoint("RIGHT", rightOffset, 0)
+	btn:SetFrameLevel(bar:GetFrameLevel() + 2)
+	btn.icon = btn:CreateTexture(nil, "ARTWORK")
+	btn.icon:SetAtlas("Waypoint-MapPin-Untracked")
+	btn.icon:SetSize(size * 0.8, size)
+	btn.icon:SetPoint("CENTER")
+	btn.hl = btn:CreateTexture(nil, "HIGHLIGHT")
+	btn.hl:SetAtlas("Waypoint-MapPin-Highlight")
+	btn.hl:SetSize(size * 0.8, size)
+	btn.hl:SetPoint("CENTER")
+	btn.hl:SetBlendMode("ADD")
+	-- thin divider so it reads as a separate button
+	btn.sep = btn:CreateTexture(nil, "ARTWORK")
+	btn.sep:SetColorTexture(1, 0.9, 0.7, 0.18)
+	btn.sep:SetSize(1, size + 2)
+	btn.sep:SetPoint("RIGHT", btn, "LEFT", -2, 0)
+	btn:SetScript("OnMouseDown", function(s) s.icon:SetPoint("CENTER", 1, -1) end)
+	btn:SetScript("OnMouseUp", function(s) s.icon:SetPoint("CENTER", 0, 0) end)
+	btn:SetScript("OnClick", function() if bar.group then ns.Nav:ShowOnMap(bar.group) end end)
+	btn:SetScript("OnEnter", function(s)
+		GameTooltip:SetOwner(s, "ANCHOR_RIGHT")
+		GameTooltip:SetText("Show on map")
+		GameTooltip:AddLine("Puts the map pin on " .. ((bar.group and bar.group.title) or "this vendor") .. " and opens the map there.", 1, 1, 1, true)
+		GameTooltip:Show()
+	end)
+	btn:SetScript("OnLeave", GameTooltip_Hide)
+	-- How much of the bar's right side the target overlay must leave free.
+	bar.overlayInsetRight = -rightOffset + size + 12
+	return btn
+end
+
 ---------------------------------------------------------------------------
 -- Vendor headers: Blizzard's list header (as in the blueprint contents window)
 ---------------------------------------------------------------------------
@@ -484,10 +530,7 @@ local function NewVendor(parent)
 		hl:SetBlendMode("ADD"); hl:SetAlpha(0.4)
 		hl:SetAllPoints(b[key])
 	end
-	b.pin = b:CreateTexture(nil, "ARTWORK")
-	b.pin:SetSize(18, 18)
-	b.pin:SetPoint("RIGHT", -10, 0)
-	b.pin:SetAtlas(ART.pin)
+	b.pin = ns.CreateVendorMapButton(b, 18, -8)
 	b.total = b:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
 	b.total:SetPoint("RIGHT", b.pin, "LEFT", -8, 0)
 	b.check = b:CreateTexture(nil, "ARTWORK")
@@ -507,11 +550,10 @@ local function NewVendor(parent)
 		if not s.group then return end
 		if button == "RightButton" then
 			ns.Nav:PinGroup(s.group)
-		elseif IsShiftKeyDown() then
-			ns.Nav:Select(s.group)
 		else
+			-- Only reached in combat (otherwise the secure overlay takes the click).
 			ns.Nav:Select(s.group)
-			ns.Nav:PinGroup(s.group)
+			if ns.db.settings.pinOnClick ~= false then ns.Nav:PinGroup(s.group) end
 		end
 	end)
 	b.ShowTooltip = function(s, owner)
@@ -522,13 +564,19 @@ local function NewVendor(parent)
 		local where = g.sub and (g.sub .. ", " .. (g.zone or "")) or g.zone
 		if where then GameTooltip:AddLine(where, 0.8, 0.8, 0.8, true) end
 		GameTooltip:AddLine(" ")
+		local st = ns.db.settings
 		if InCombatLockdown() then
 			GameTooltip:AddLine("Click: map pin (targeting is off during combat)", 0, 1, 0, true)
 		else
-			GameTooltip:AddLine("Click: target, mark with the blue square, ping, and put a map pin on them", 0, 1, 0, true)
+			local parts = { "target" }
+			if (tonumber(st.raidMarker) or 6) > 0 then table.insert(parts, "mark") end
+			if st.pingTarget ~= false then table.insert(parts, "ping") end
+			if st.pinOnClick ~= false then table.insert(parts, "map pin") end
+			GameTooltip:AddLine("Click: " .. table.concat(parts, ", "), 0, 1, 0, true)
 			GameTooltip:AddLine("The vendor needs to be close enough to see.", 0.7, 0.7, 0.7, true)
 		end
 		GameTooltip:AddLine("Right-click: map pin only", 0, 1, 0, true)
+		GameTooltip:AddLine("Map icon: show on the world map", 0, 1, 0, true)
 		GameTooltip:Show()
 	end
 	b:SetScript("OnEnter", function(s)
@@ -835,6 +883,12 @@ function UI:RowTooltip(b)
 		if src.vendor then
 			GameTooltip:AddDoubleLine("Vendor", src.vendor, 1, 0.82, 0, 1, 1, 1)
 			if src.zone then GameTooltip:AddDoubleLine("Location", src.zone, 1, 0.82, 0, 1, 1, 1) end
+			-- Other vendors the catalog lists (e.g. the other neighborhood's)
+			for _, alt in ipairs(src.alternatives or {}) do
+				if alt.vendor and alt.vendor ~= src.vendor then
+					GameTooltip:AddDoubleLine("Also sold by", alt.vendor .. (alt.zone and (" (" .. alt.zone .. ")") or ""), 1, 0.82, 0, 0.75, 0.75, 0.75)
+				end
+			end
 		end
 		if row.missing > 0 then GameTooltip:AddDoubleLine("Cost for missing", RowCostText(row), 1, 0.82, 0, 1, 1, 1) end
 		if src.stack and src.stack > 1 then GameTooltip:AddLine(("Sold in stacks of %d"):format(src.stack), 0.7, 0.7, 0.7) end
@@ -1262,13 +1316,15 @@ SlashCmdList.BLUEPRINTSHOPPINGLIST = function(msg)
 		local open = UI.frame:IsShown() or (UI.mini and UI.mini:IsShown())
 		if open and not BSL.list and ns.db.recent[1] then BSL:Load(ns.db.recent[1]) end
 	elseif cmd == "mark" then
-		ns.db.settings.markTarget = ns.db.settings.markTarget == false
-		ns.Print("Blue square marker on targeted vendors: " .. (ns.db.settings.markTarget and "on" or "off"))
+		ns.db.settings.raidMarker = (tonumber(ns.db.settings.raidMarker) or 6) > 0 and 0 or 6
+		ns.Print("Raid marker on targeted vendors: " .. (ns.db.settings.raidMarker > 0 and "on (blue square)" or "off"))
 		if ns.Nav then ns.Nav:ApplyTarget() end
 	elseif cmd == "ping" then
 		ns.db.settings.pingTarget = ns.db.settings.pingTarget == false
 		ns.Print("Ping targeted vendors: " .. (ns.db.settings.pingTarget and "on" or "off"))
 		if ns.Nav then ns.Nav:ApplyTarget() end
+	elseif cmd == "settings" or cmd == "options" or cmd == "config" then
+		ns.OpenSettings()
 	elseif cmd == "minimap" then
 		ns.ToggleMinimapButton()
 	elseif cmd == "mini" or cmd == "min" then
@@ -1291,7 +1347,7 @@ SlashCmdList.BLUEPRINTSHOPPINGLIST = function(msg)
 		ns.Print("Forgot all saved vendor prices.")
 		BSL:Recompute()
 	elseif cmd == "help" then
-		ns.Print("/bsl - open the window   /bsl <code> - load a blueprint   /bsl mini / max   /bsl minimap (show/hide the minimap button)   /bsl mark, /bsl ping (turn the marker or ping on/off)   /bsl refresh   /bsl pin (map pin on the selected vendor)   /bsl print   /bsl unignore (clear ignored items)   /bsl forget (clear saved vendor prices)")
+		ns.Print("/bsl - open the window   /bsl <code> - load a blueprint   /bsl settings   /bsl mini / max   /bsl minimap (show/hide the minimap button)   /bsl mark, /bsl ping (turn the marker or ping on/off)   /bsl refresh   /bsl pin (map pin on the selected vendor)   /bsl print   /bsl unignore (clear ignored items)   /bsl forget (clear saved vendor prices)")
 	else
 		UI:Show()
 		UI.editBox:SetText(msg)

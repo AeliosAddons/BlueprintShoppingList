@@ -11,6 +11,12 @@ Copy the `BlueprintShoppingList` folder into `World of Warcraft\_retail_\Interfa
 - **Alt-click** a blueprint link in chat to load it.
 - `/bsl refresh`, `/bsl print` (list to chat), `/bsl forget` (clear saved vendor prices).
 
+### Options
+Options > AddOns > Blueprint Shopping List, or the gear button in the window, or Shift-click the minimap button, or `/bsl settings`:
+- **Default neighborhood**: Automatic (by faction), Founder's Point or Razorwind Shores. Decor sold in both neighborhoods is listed under your neighborhood's vendor, and the tooltip names the other.
+- **Raid marker** placed on targeted vendors (or none), **ping**, **map pin on click**, and **automatic vendor choice** for the keybind.
+- **Count bag items as owned**, **Auction House prices**, **chat messages** when items are ticked off, and **minimap button**.
+
 ### Minimap button
 A round minimap button with the Icy Cabin Burrow icon. Click it to open or close the window, right-click to switch between the full window and the mini tracker, and drag it to move it around the minimap edge. Hovering shows how many pieces are left and the gold total. The addon is also listed in the game's addon compartment menu by the minimap. `/bsl minimap` hides or shows the button.
 
@@ -46,6 +52,7 @@ Items move back into the main list as soon as they become available. Endeavor ve
   - Once you've opened a vendor, the pin goes where you stood when you opened them, which is exact.
   - Before that, the addon asks Blizzard's decor tracking where the item is sold. It checks the vendor's name and uses the first match. If tracking only knows a different seller of the same item, the pin goes on that seller and chat tells you so.
   - Pins inside buildings or caves are moved onto the zone map so you can see them.
+- **Map icon on a vendor bar**: puts the map pin on the vendor and opens the world map there.
 - **Clicking a vendor bar** (in the full window or the mini tracker) targets that vendor, marks them with the blue square raid marker, pings them, and puts the map pin on them. The vendor needs to be close enough to see. Right-click a bar for the map pin only. `/bsl mark` and `/bsl ping` turn the marker or ping on or off.
   - Addons can't target from code, so while your mouse is on a vendor bar an invisible secure button sits over it and runs the macro. During combat, bars only place the map pin.
   - Targeting tries the exact name, then a matching nameplate, then WoW's partial-name match. Friendly NPC nameplates (Options > Nameplates) make the nameplate step work.

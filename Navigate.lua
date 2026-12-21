@@ -155,12 +155,13 @@ local function PlacePin(mapID, x, y, label, how, otherVendor)
 	C_SuperTrack.SetSuperTrackedUserWaypoint(true)
 	local mapInfo = C_Map.GetMapInfo(mapID)
 	local where = ("%s (%.1f, %.1f)"):format(mapInfo and mapInfo.name or "?", x * 100, y * 100)
+	local placedMap = mapID
 	if how == "nearest" then
 		ns.Print(("Couldn't find %s yet, so the pin is on %s, who also sells it: %s. Open %s once and the pin will be exact."):format(label or "that vendor", otherVendor or "another vendor", where, label or "the vendor"))
 	else
 		ns.Print(("Map pin set on %s: %s"):format(label or "vendor", where))
 	end
-	return true
+	return placedMap
 end
 
 function Nav:PinGroup(group)
@@ -170,6 +171,29 @@ function Nav:PinGroup(group)
 			PlacePin(mapID, x, y, group.title, how, otherVendor)
 		else
 			ns.Print(("Couldn't find where %s is. Open that vendor once and the addon will remember the spot."):format(group.title or "that vendor"))
+		end
+	end)
+end
+
+-- The map icon on a vendor bar: pin the vendor and open the world map on that zone.
+function Nav:ShowOnMap(group)
+	if not group then return end
+	self:FindLocation(group, function(mapID, x, y, how, otherVendor)
+		if not mapID then
+			ns.Print(("Couldn't find where %s is. Open that vendor once and the addon will remember the spot."):format(group.title or "that vendor"))
+			return
+		end
+		local shownMap = PlacePin(mapID, x, y, group.title, how, otherVendor)
+		if not shownMap then return end
+		if InCombatLockdown() then
+			ns.Print("The map pin is set; open the map after combat to see it.")
+			return
+		end
+		if OpenWorldMap then
+			OpenWorldMap(shownMap)
+		elseif WorldMapFrame then
+			if not WorldMapFrame:IsShown() and ToggleWorldMap then ToggleWorldMap() end
+			WorldMapFrame:SetMapID(shownMap)
 		end
 	end)
 end
@@ -238,7 +262,8 @@ function Nav:BuildMacro(name)
 	-- Both only run if a target was found.
 	local settings = ns.db.settings
 	local extra = {}
-	if settings.markTarget ~= false then table.insert(extra, "/tm [exists] !6") end
+	local marker = tonumber(settings.raidMarker) or 6
+	if marker > 0 then table.insert(extra, "/tm [exists] !" .. marker) end
 	if settings.pingTarget ~= false then table.insert(extra, "/ping [@target,exists]") end
 	for _, l in ipairs(extra) do table.insert(lines, l) end
 	local macro = table.concat(lines, "\n")
@@ -287,7 +312,7 @@ local function CreateOverlay()
 			Nav:PinGroup(g)
 		else
 			Nav:Select(g)
-			Nav:PinGroup(g)
+			if ns.db.settings.pinOnClick ~= false then Nav:PinGroup(g) end
 		end
 	end)
 	overlay:SetScript("OnEnter", function(self)
@@ -314,7 +339,9 @@ function Nav:AttachOverlay(header, group)
 	overlay:SetAttribute("macrotext1", (self:BuildMacro(name)))
 	overlay:SetAttribute("type2", nil)        -- right-click: map pin only (PostClick)
 	overlay:ClearAllPoints()
-	overlay:SetAllPoints(header)
+	overlay:SetPoint("TOPLEFT", header, "TOPLEFT")
+	-- Leave the map icon on the right of the bar uncovered: it opens the map instead.
+	overlay:SetPoint("BOTTOMRIGHT", header, "BOTTOMRIGHT", -(header.overlayInsetRight or 0), 0)
 	overlay:SetFrameStrata(header:GetFrameStrata())
 	overlay:SetFrameLevel(header:GetFrameLevel() + 5)
 	overlay:Show()
@@ -390,7 +417,7 @@ end
 -- Picks a vendor to target when you haven't chosen one, or when you've moved on:
 -- a vendor in the zone you're in, otherwise the first vendor on the list.
 function Nav:AutoSelect(zoneChanged)
-	if not BSL.list then return end
+	if not BSL.list or ns.db.settings.autoSelect == false then return end
 	local groups = VendorGroups()
 	if #groups == 0 then return end
 	local here = HereNames()
@@ -420,6 +447,7 @@ end
 
 -- When a vendor from the list shows up nearby (nameplate) or you target one, choose it.
 function Nav:SelectFromName(unitName)
+	if ns.db.settings.autoSelect == false then return false end
 	if not unitName or (issecretvalue and issecretvalue(unitName)) then return false end
 	for _, g in ipairs(VendorGroups()) do
 		if SameName(CleanName(g.title), unitName) then

@@ -3,6 +3,19 @@
 Version numbers: the last number goes up for fixes, the middle number for new features.
 Bump `## Version:` in `BlueprintShoppingList.toc` to match the newest entry here.
 
+## 1.14.0
+- New map icon on each vendor bar, a cleaner pin with a divider, as its own button: click it to put the map pin on the vendor and open the world map there. Clicking the rest of the bar still targets, marks and pings.
+- New options panel (Options > AddOns > Blueprint Shopping List, the gear button in the window, Shift-click the minimap button, or `/bsl settings`):
+  - Default neighborhood (Automatic by faction, Founder's Point or Razorwind Shores). When decor is sold in both, the list suggests your neighborhood's vendor, and the tooltip lists the other one under "Also sold by".
+  - Raid marker for targeted vendors (any of the eight, or none).
+  - Ping targeted vendors on or off.
+  - Map pin when clicking a vendor bar on or off.
+  - Choose a vendor for the keybind automatically on or off.
+  - Count decor in your bags as owned on or off.
+  - Auction House prices on or off.
+  - Chat message when an item is ticked off on or off.
+  - Show the minimap button on or off.
+
 ## 1.13.1
 - Expansions no longer depend on zone names, which can be shared (Shadowmoon Valley is in both Outland and Draenor). In order, the addon uses:
   1. the vendor's exact map, recorded when you open them;

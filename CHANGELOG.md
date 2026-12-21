@@ -1,0 +1,61 @@
+# Changelog
+
+Version numbers: the last number goes up for fixes, the middle number for new features.
+Bump `## Version:` in `BlueprintShoppingList.toc` to match the newest entry here.
+
+## 1.12.0
+- Clicking a vendor bar now targets that vendor, puts the blue square raid marker on them, pings them and places the map pin, in both the full window and the mini tracker. Right-click a bar for the pin only.
+- Removed the separate Target button. The keybind (Key Bindings > AddOns) still targets, marks and pings the chosen vendor.
+- `/bsl mark` and `/bsl ping` turn the marker and the ping on or off.
+
+## 1.11.0
+- Vendors are grouped by their top-level zone, e.g. Lunelle under Ardenweald, with "Heart of the Forest" shown on her bar.
+- Big cities keep their own group (Dornogal, Valdrakken, Oribos and others), using the game's city map flag plus a backup list.
+
+## 1.10.0
+- Map pins check that Blizzard's tracking points at the right vendor. If it only knows another seller, chat says so.
+- Old map locations that might be wrong are no longer reused. Only spots recorded when you open a vendor are.
+- Pins inside buildings or caves are moved onto the zone map.
+- A vendor to target is always chosen: one in your zone, a vendor whose nameplate comes into view, one you target, or the first on the list.
+
+## 1.9.1
+- Tabs are wide enough for their labels and counts.
+- The summary panel uses two fixed columns, so the progress text and the cost and wallet lines can't overlap.
+
+## 1.9.0
+- Minimap button with the Icy Cabin Burrow icon: click to open or close, right-click to switch between full and mini, drag to move. Also listed in the addon compartment menu by the minimap. `/bsl minimap` hides or shows it.
+- The minimize button now uses Blizzard's own minimize/maximize template.
+
+## 1.8.0
+- Redesigned with Blizzard's housing art: the blueprint-window container and header, Housing Dashboard wood signs for zones, list headers for vendors, house chest list rows, housing fill bars, and Blizzard's tab system.
+
+## 1.7.0
+- Ignore items: hover a row and click the X. Ignored items leave the list, the totals, the mini tracker and the vendor Buy button. New "Ignored" tab, and `/bsl unignore`.
+
+## 1.6.1
+- More reliable targeting for long or decorated vendor names. Titles and notes are removed from names, and a matching nameplate is tried.
+
+## 1.6.0
+- Live updates: counts change as soon as decor reaches your house chest or bags, with a short chat message, and a quiet re-check with the server follows.
+- Decor and dyes in your bags count as owned, shown as Owned (In Bag) / Total.
+
+## 1.5.0
+- Minimize to a small tracker that shows only what you can buy in your current zone. The expand button brings the full window back where it was. Both windows remember their positions.
+
+## 1.4.0
+- New layout: Shopping list, Requirements and Already have tabs, plus a summary panel with a progress bar and the cost compared with what you can afford.
+
+## 1.3.0
+- "Temporarily Unavailable" section for endeavor decor whose endeavor isn't active in your neighborhood, and for holiday decor whose event isn't running today.
+
+## 1.2.0
+- The shopping list is grouped by zone, then by vendor.
+
+## 1.1.0
+- Map pins on vendors, using Blizzard's map waypoint.
+- Targeting vendors through a secure button and keybind.
+
+## 1.0.0
+- Load a Housing Blueprint code and see owned versus missing pieces, total cost, where to buy each piece, and requirements.
+- Vendor prices and requirements are learned when you open a vendor. Optional Auction House prices come from Auctionator or TSM.
+- A "Buy blueprint list" button on vendors.

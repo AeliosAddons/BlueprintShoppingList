@@ -1,0 +1,6 @@
+package-as: BlueprintShoppingList
+
+ignore:
+  - .github
+  - .gitignore
+  - .pkgmeta

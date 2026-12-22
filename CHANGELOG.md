@@ -3,6 +3,13 @@
 Version numbers: the last number goes up for fixes, the middle number for new features.
 Bump `## Version:` in `BlueprintShoppingList.toc` to match the newest entry here.
 
+## 1.19.10
+- Tidied up the Auction House list:
+  - Item icons sit in a proper frame, with a quality-colored border.
+  - Prices are rounded to whole gold, in a fixed column clear of the row's edge. Hover an item for the exact price each and in total.
+  - Items with no price yet show a small magnifier instead of the word "search".
+  - Rows are a little taller, and the total at the top is in whole gold.
+
 ## 1.19.9
 - The Learn decor button now works on any housing decor in your bags, not just pieces on your blueprint. To go back to blueprint pieces only, untick "Learn decor works on all decor" in the options.
 - It also appears when you close any vendor while you have decor in your bags, so decor bought outside the blueprint gets learned too. `/bsl learn` works even with no blueprint loaded.

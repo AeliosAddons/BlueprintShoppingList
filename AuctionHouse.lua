@@ -7,7 +7,7 @@ local ADDON, ns = ...
 local BSL = ns.BSL
 local UI = ns.UI
 
-local W, MAX_H, ROW_H = 360, 460, 30  -- wide enough for names like "Literature of the Green Dragonflight"
+local W, MAX_H, ROW_H = 360, 460, 34  -- wide enough for names like "Literature of the Green Dragonflight"
 local GREEN, GREY, RED, GOLD = "|cff5ce65c", "|cffa39e93", "|cffff5a5a", "|cffffd100"
 
 local AH = {}
@@ -109,15 +109,30 @@ local function NewRow(parent)
 	b.bg:SetAtlas("house-chest-list-item-default")
 	b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetAllPoints()
 	b.hl:SetAtlas("house-chest-list-item-default"); b.hl:SetBlendMode("ADD"); b.hl:SetAlpha(0.5)
+	-- Same look as the main window's item rows: a framed icon inside the row's left end.
 	b.icon = b:CreateTexture(nil, "ARTWORK")
-	b.icon:SetSize(22, 22); b.icon:SetPoint("LEFT", 6, 0)
+	b.icon:SetSize(24, 24); b.icon:SetPoint("LEFT", 9, 0)
+	b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+	b.border = b:CreateTexture(nil, "OVERLAY")
+	b.border:SetPoint("TOPLEFT", b.icon, -1, 1)
+	b.border:SetPoint("BOTTOMRIGHT", b.icon, 1, -1)
+	b.border:SetTexture("Interface\\Common\\WhiteIconFrame")
+	-- Fixed columns on the right, kept clear of the row art's slanted end.
 	b.price = b:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-	b.price:SetPoint("RIGHT", -8, 0)
-	b.price:SetJustifyH("RIGHT")
+	b.price:SetPoint("RIGHT", -18, 0)
+	b.price:SetWidth(64)
+	b.price:SetJustifyH("RIGHT"); b.price:SetWordWrap(false)
+	b.search = b:CreateTexture(nil, "ARTWORK")
+	b.search:SetSize(14, 14)
+	b.search:SetPoint("RIGHT", -20, 0)
+	b.search:SetTexture("Interface\\Common\\UI-Searchbox-Icon")
+	b.search:SetVertexColor(0.7, 0.7, 0.7)
 	b.count = b:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-	b.count:SetPoint("RIGHT", b.price, "LEFT", -8, 0)
+	b.count:SetPoint("RIGHT", b.price, "LEFT", -6, 0)
+	b.count:SetWidth(34)
+	b.count:SetJustifyH("RIGHT")
 	b.name = b:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-	b.name:SetPoint("LEFT", b.icon, "RIGHT", 6, 0)
+	b.name:SetPoint("LEFT", b.icon, "RIGHT", 8, 0)
 	b.name:SetPoint("RIGHT", b.count, "LEFT", -6, 0)
 	b.name:SetJustifyH("LEFT"); b.name:SetWordWrap(false)
 	b:SetScript("OnClick", function(s, button)
@@ -135,6 +150,13 @@ local function NewRow(parent)
 	end)
 	b:SetScript("OnEnter", function(s)
 		UI:RowTooltip(s)
+		local unit = s.data and UnitPrice(s.data)
+		if unit then
+			GameTooltip:AddDoubleLine("Auction House price", ns.FormatMoney(unit) .. " each", 1, 0.82, 0, 1, 1, 1)
+			GameTooltip:AddDoubleLine("For " .. s.data.missing, ns.FormatMoney(unit * s.data.missing), 1, 0.82, 0, 1, 1, 1)
+		else
+			GameTooltip:AddLine("No Auction House price seen yet.", 0.7, 0.7, 0.7)
+		end
 		GameTooltip:AddLine("Click: search the Auction House", 0, 1, 0)
 		GameTooltip:Show()
 	end)
@@ -241,17 +263,26 @@ function AH:Refresh()
 		b:SetPoint("RIGHT", f.content, "RIGHT", 0, 0)
 		b:SetHeight(ROW_H)
 		y = y - ROW_H - 2
-		if row.iconAtlas then b.icon:SetAtlas(row.iconAtlas)
-		else b.icon:SetTexture(row.iconTexture or (row.itemID and C_Item.GetItemIconByID(row.itemID)) or 134400) end
+		if row.iconAtlas then b.icon:SetAtlas(row.iconAtlas); b.icon:SetTexCoord(0, 1, 0, 1)
+		else
+			b.icon:SetTexture(row.iconTexture or (row.itemID and C_Item.GetItemIconByID(row.itemID)) or 134400)
+			b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+		end
+		local q = row.quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[row.quality]
+		if q then b.border:SetVertexColor(q.r, q.g, q.b) else b.border:SetVertexColor(0.55, 0.45, 0.3) end
 		b.name:SetText(row.name or "?")
 		b.count:SetText(RED .. "x" .. row.missing .. "|r")
 		local unit = UnitPrice(row)
 		if unit then
-			b.price:SetText(ns.FormatMoney(unit * row.missing))
+			-- Whole gold keeps the column narrow; the tooltip has the exact price.
+			b.price:SetText(ns.FormatGold(unit * row.missing))
+			b.search:Hide()
 			total = total + unit * row.missing
 			priced = priced + 1
 		else
-			b.price:SetText(GREY .. "search|r")
+			-- No price seen yet: a magnifier (click the row to search for it).
+			b.price:SetText("")
+			b.search:Show()
 		end
 		b:Show()
 	end
@@ -260,7 +291,7 @@ function AH:Refresh()
 	for _, row in ipairs(rows) do count = count + row.missing end
 	local info = ("%d item%s"):format(count, count == 1 and "" or "s")
 	if total > 0 then
-		info = info .. "  -  about " .. ns.FormatMoney(total)
+		info = info .. "  -  about " .. ns.FormatGold(total)
 		if priced < #rows then info = info .. GREY .. " (" .. (#rows - priced) .. " unpriced)|r" end
 	end
 	f.info:SetText(info)

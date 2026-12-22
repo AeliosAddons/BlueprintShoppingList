@@ -1,4 +1,4 @@
--- Learn.lua — "Learn decor" button: uses blueprint decor sitting in your bags,
+-- Learn.lua — "Learn decor" button: uses housing decor sitting in your bags,
 -- one item per click, so it goes into your house chest.
 --
 -- Blizzard only allows using a bag item from a real click or key press, one item
@@ -13,20 +13,23 @@ ns.Learn = Learn
 local NUM_BAGS = (NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4)
 local button, pending
 
--- Decor in your bags that's on the current blueprint list: { {bag, slot, itemID, count}, ... }
+-- Decor in your bags to learn: { {bag, slot, itemID, count}, ... }
+-- Any housing decor by default; with "learnAllDecor" off, only pieces on the current list.
 function Learn:Find()
 	local found, total = {}, 0
+	if not ns.DecorIDForItem then return found, 0 end
+	local anyDecor = ns.db.settings.learnAllDecor ~= false
 	local list = BSL.list
-	if not list or not ns.DecorIDForItem then return found, 0 end
+	if not anyDecor and not list then return found, 0 end
 	local wanted = {}
-	for _, row in ipairs(list.buyable or {}) do
+	for _, row in ipairs(list and list.buyable or {}) do
 		if row.key and row.key:sub(1, 2) == "d:" then wanted[row.id] = true end
 	end
 	for bag = 0, NUM_BAGS do
 		for slot = 1, (C_Container.GetContainerNumSlots(bag) or 0) do
 			local info = C_Container.GetContainerItemInfo(bag, slot)
 			local decorID = info and info.itemID and ns.DecorIDForItem(info.itemID)
-			if decorID and wanted[decorID] then
+			if decorID and (anyDecor or wanted[decorID]) then
 				local n = info.stackCount or 1
 				table.insert(found, { bag = bag, slot = slot, itemID = info.itemID, count = n, icon = info.iconFileID })
 				total = total + n
@@ -71,7 +74,9 @@ local function Create()
 	button:SetScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_TOP")
 		GameTooltip:AddLine("Learn decor")
-		GameTooltip:AddLine("Each click uses the next blueprint decor in your bags, adding it to your house chest.", 1, 1, 1, true)
+		GameTooltip:AddLine(ns.db.settings.learnAllDecor ~= false
+			and "Each click uses the next housing decor in your bags, adding it to your house chest."
+			or "Each click uses the next decor from your blueprint in your bags, adding it to your house chest.", 1, 1, 1, true)
 		local k = ns.db.settings.learnKey
 		if k == nil then k = "F" end
 		if k ~= "" then GameTooltip:AddLine(("Or press %s while this button is showing."):format(GetBindingText and GetBindingText(k) or k), 0.4, 1, 0.4, true) end
@@ -122,7 +127,7 @@ function Learn:Update()
 	if MerchantFrame and MerchantFrame:IsShown() then button:Hide() return end
 	local found, total = self:Find()
 	if total == 0 then
-		if button:IsShown() then ns.Print("All blueprint decor in your bags has been learned.") end
+		if button:IsShown() then ns.Print("All the decor in your bags has been learned.") end
 		self:Hide()
 		return
 	end
@@ -139,7 +144,7 @@ function Learn:Show(quiet)
 	Create()
 	local _, total = self:Find()
 	if total == 0 then
-		if not quiet then ns.Print("No blueprint decor in your bags to learn.") end
+		if not quiet then ns.Print("No decor in your bags to learn.") end
 		return
 	end
 	button.wanted = true
@@ -174,6 +179,9 @@ ev:SetScript("OnEvent", function(_, event)
 	elseif event == "MERCHANT_CLOSED" then
 		if Learn.afterMerchant then
 			Learn.afterMerchant = nil
+			C_Timer.After(0.5, function() Learn:Show(true) end)
+		elseif ns.db.settings.learnAfterBuying ~= false and not (button and button.wanted) then
+			-- Bought decor from any vendor? Offer to learn it once the vendor closes.
 			C_Timer.After(0.5, function() Learn:Show(true) end)
 		elseif button and button.wanted then
 			C_Timer.After(0.3, function() Learn:Update() end)

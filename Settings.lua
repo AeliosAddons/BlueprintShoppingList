@@ -20,6 +20,7 @@ local DEFAULTS = {
 	ahWindow = true,            -- Auction House list beside the Auction House
 	closeAfterBuying = true,    -- close the vendor when "Buy blueprint list" finishes
 	learnAfterBuying = true,    -- show the "Learn decor" button after buying
+	learnAllDecor = true,       -- Learn decor uses any housing decor in your bags, not just the blueprint's
 	learnKey = "F",             -- key that clicks the Learn decor button while it's showing ("" = none)
 }
 
@@ -103,8 +104,11 @@ local function Build()
 		"Prints a line like \"Large Warrens Candle (2 / 3)\" when you get a piece.")
 	Settings.CreateCheckbox(category, Proxy("closeAfterBuying", Settings.VarType.Boolean, "Close the vendor after buying the list", DEFAULTS.closeAfterBuying),
 		"When \"Buy blueprint list\" has bought everything, close the vendor window.")
-	Settings.CreateCheckbox(category, Proxy("learnAfterBuying", Settings.VarType.Boolean, "Show the Learn decor button after buying", DEFAULTS.learnAfterBuying),
-		"After \"Buy blueprint list\", show a button that adds the decor in your bags to your house chest, one item per click (Blizzard requires a click for each).")
+	Settings.CreateCheckbox(category, Proxy("learnAfterBuying", Settings.VarType.Boolean, "Show the Learn decor button after shopping", DEFAULTS.learnAfterBuying),
+		"When you close a vendor with decor in your bags, show a button that adds it to your house chest, one item per click (Blizzard requires a click for each).")
+	Settings.CreateCheckbox(category, Proxy("learnAllDecor", Settings.VarType.Boolean, "Learn decor works on all decor", DEFAULTS.learnAllDecor,
+		function() if ns.Learn then ns.Learn:Update() end end),
+		"The Learn decor button uses any housing decor in your bags. Untick to only learn pieces on the blueprint you have open.")
 	local LEARN_KEYS = { "F", "G", "H", "R", "T", "V", "X", "Z", "E", "Q", "SPACE", "MOUSEWHEELUP", "MOUSEWHEELDOWN", "BUTTON4", "BUTTON5" }
 	local learnKey = Proxy("learnKey", Settings.VarType.String, "Learn decor key", DEFAULTS.learnKey,
 		function() if ns.Learn then ns.Learn:ApplyKey() end end)

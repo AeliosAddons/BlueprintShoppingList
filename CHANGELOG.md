@@ -3,6 +3,10 @@
 Version numbers: the last number goes up for fixes, the middle number for new features.
 Bump `## Version:` in `BlueprintShoppingList.toc` to match the newest entry here.
 
+## 1.19.9
+- The Learn decor button now works on any housing decor in your bags, not just pieces on your blueprint. To go back to blueprint pieces only, untick "Learn decor works on all decor" in the options.
+- It also appears when you close any vendor while you have decor in your bags, so decor bought outside the blueprint gets learned too. `/bsl learn` works even with no blueprint loaded.
+
 ## 1.19.8
 - The Learn decor key now shows in bigger, outlined gold text on the button's icon, so it's easy to spot.
 - The Auction House list is wider, so long names like "Literature of the Green Dragonflight" fit without being cut off.

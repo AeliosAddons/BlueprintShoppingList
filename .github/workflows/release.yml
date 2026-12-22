@@ -1,7 +1,9 @@
 # Builds a release zip when you push a version tag, e.g.:
 #   git tag v1.12.0
 #   git push origin v1.12.0
-# The zip appears on the repo's Releases page, with the CHANGELOG entry as notes.
+# The zip appears on the repo's Releases page, with the CHANGELOG entry as notes,
+# and is uploaded to CurseForge (project 1895285, from the .toc) using the
+# CF_API_KEY repository secret.
 name: Release
 
 on:
@@ -23,3 +25,4 @@ jobs:
       - uses: BigWigsMods/packager@v2
         env:
           GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}

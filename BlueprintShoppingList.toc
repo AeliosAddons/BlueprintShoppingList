@@ -6,6 +6,7 @@
 ## SavedVariables: BlueprintShoppingListDB
 ## IconTexture: Interface\AddOns\BlueprintShoppingList\Media\Icon
 ## AllowLoadGameType: standard
+## X-Curse-Project-ID: 1895285
 
 Core.lua
 Overrides.lua

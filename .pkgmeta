@@ -5,3 +5,4 @@ ignore:
   - .gitignore
   - .pkgmeta
   - tests
+  - Media/make_icon.py

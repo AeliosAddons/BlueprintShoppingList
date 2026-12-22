@@ -3,6 +3,9 @@
 Version numbers: the last number goes up for fixes, the middle number for new features.
 Bump `## Version:` in `BlueprintShoppingList.toc` to match the newest entry here.
 
+## 1.19.6
+- New addon icon in the AddOns list: a house drawn on blueprint paper, with a gold checkmark. It's in `Media/Icon.tga` (64×64 for the game) and `Media/Icon.png` (256×256 for project pages). `Media/make_icon.py` regenerates both.
+
 ## 1.19.5
 - The Learn decor button has a key, **F** by default. Press it to learn the next piece.
   - The key only belongs to the button while the button is on screen, so F does its usual job the rest of the time.

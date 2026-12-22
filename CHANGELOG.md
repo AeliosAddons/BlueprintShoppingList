@@ -3,6 +3,9 @@
 Version numbers: the last number goes up for fixes, the middle number for new features.
 Bump `## Version:` in `BlueprintShoppingList.toc` to match the newest entry here.
 
+## 1.19.7
+- The saved blueprints menu now shows the name of the list you're looking at ("All saved blueprints", or "Not saved"). Before, it could show "Include in "All saved blueprints"", picked up from a checkbox inside the Manage menu.
+
 ## 1.19.6
 - New addon icon in the AddOns list: a house drawn on blueprint paper, with a gold checkmark. It's in `Media/Icon.tga` (64×64 for the game) and `Media/Icon.png` (256×256 for project pages). `Media/make_icon.py` regenerates both.
 

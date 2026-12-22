@@ -192,6 +192,11 @@ function UI:Create()
 	dd:SetHeight(24)
 	dd:SetDefaultText("Saved blueprints")
 	dd:SetupMenu(function(_, root) UI:BlueprintMenu(root) end)
+	-- The menu also has checkboxes ("Include in ..."), and by default the button would show
+	-- whichever ticked item comes first. Always show the list you're looking at instead.
+	if dd.SetSelectionText then
+		dd:SetSelectionText(function() return UI:PickerText() end)
+	end
 	self.picker = dd
 
 	-- Summary panel
@@ -1548,17 +1553,23 @@ function UI:BlueprintMenu(root)
 	end
 end
 
+function UI:PickerText()
+	local list = BSL.list
+	if not list then return "Saved blueprints" end
+	if list.combined then return "All saved blueprints" end
+	return list.name or (GREY .. "Not saved|r")
+end
+
 -- Window title and picker text follow the list you're looking at.
 function UI:UpdatePicker()
 	local list = BSL.list
 	local name = list and list.name
 	self.frame.title:SetText(name and ("Blueprint Shopping List  -  " .. name) or "Blueprint Shopping List")
 	if self.picker then
-		local text = "Saved blueprints"
-		if list and list.combined then text = "All saved blueprints"
-		elseif list and not name then text = GREY .. "Not saved|r" end
+		local text = self:PickerText()
 		self.picker:SetDefaultText(text)
 		if self.picker.GenerateMenu then self.picker:GenerateMenu() end
+		if self.picker.OverrideText then self.picker:OverrideText(text) end
 	end
 	if list and list.combined and self.editBox and not self.editBox:HasFocus() then self.editBox:SetText("") end
 end

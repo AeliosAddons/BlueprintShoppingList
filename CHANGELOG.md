@@ -3,6 +3,9 @@
 Version numbers: the last number goes up for fixes, the middle number for new features.
 Bump `## Version:` in `BlueprintShoppingList.toc` to match the newest entry here.
 
+## 1.19.11
+- The Auction House list now uses each decor item's square bag icon, the same kind dyes use, instead of the catalog's cut-out picture. That picture didn't fill its frame and overlapped the border.
+
 ## 1.19.10
 - Tidied up the Auction House list:
   - Item icons sit in a proper frame, with a quality-colored border.

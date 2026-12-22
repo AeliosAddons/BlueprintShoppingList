@@ -263,10 +263,17 @@ function AH:Refresh()
 		b:SetPoint("RIGHT", f.content, "RIGHT", 0, 0)
 		b:SetHeight(ROW_H)
 		y = y - ROW_H - 2
-		if row.iconAtlas then b.icon:SetAtlas(row.iconAtlas); b.icon:SetTexCoord(0, 1, 0, 1)
-		else
-			b.icon:SetTexture(row.iconTexture or (row.itemID and C_Item.GetItemIconByID(row.itemID)) or 134400)
+		-- Decor's catalog picture is a cut-out thumbnail that doesn't fill a square frame.
+		-- The item's own bag icon does (it's what dyes use), so prefer that.
+		local itemIcon = row.itemID and C_Item.GetItemIconByID(row.itemID)
+		if itemIcon then
+			b.icon:SetTexture(itemIcon)
 			b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+		elseif row.iconAtlas then
+			b.icon:SetAtlas(row.iconAtlas); b.icon:SetTexCoord(0, 1, 0, 1)
+		else
+			b.icon:SetTexture(row.iconTexture or 134400)
+			b.icon:SetTexCoord(0, 1, 0, 1)
 		end
 		local q = row.quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[row.quality]
 		if q then b.border:SetVertexColor(q.r, q.g, q.b) else b.border:SetVertexColor(0.55, 0.45, 0.3) end

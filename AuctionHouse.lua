@@ -7,7 +7,7 @@ local ADDON, ns = ...
 local BSL = ns.BSL
 local UI = ns.UI
 
-local W, MAX_H, ROW_H = 360, 460, 34  -- wide enough for names like "Literature of the Green Dragonflight"
+local W, MAX_H, ROW_H = 400, 460, 34  -- wide enough for names like "Literature of the Green Dragonflight"
 local GREEN, GREY, RED, GOLD = "|cff5ce65c", "|cffa39e93", "|cffff5a5a", "|cffffd100"
 
 local AH = {}
@@ -105,13 +105,26 @@ end
 local function NewRow(parent)
 	local b = CreateFrame("Button", nil, parent)
 	b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	-- Flat rows with thin gold-brown edges: square ends line up cleanly in a list.
 	b.bg = b:CreateTexture(nil, "BACKGROUND"); b.bg:SetAllPoints()
-	b.bg:SetAtlas("house-chest-list-item-default")
+	b.bg:SetColorTexture(0.06, 0.05, 0.04, 0.85)
+	local function Edge(point)
+		local t = b:CreateTexture(nil, "BORDER")
+		t:SetColorTexture(0.5, 0.4, 0.24, 0.55)
+		t:SetHeight(1)
+		t:SetPoint(point .. "LEFT"); t:SetPoint(point .. "RIGHT")
+		return t
+	end
+	b.edgeTop, b.edgeBottom = Edge("TOP"), Edge("BOTTOM")
 	b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetAllPoints()
-	b.hl:SetAtlas("house-chest-list-item-default"); b.hl:SetBlendMode("ADD"); b.hl:SetAlpha(0.5)
+	b.hl:SetColorTexture(1, 0.85, 0.5, 0.08)
 	-- Same look as the main window's item rows: a framed icon inside the row's left end.
+	-- A dark square behind the icon, so cut-out decor pictures still fill their frame.
+	b.iconBg = b:CreateTexture(nil, "BORDER", nil, 1)
+	b.iconBg:SetSize(24, 24); b.iconBg:SetPoint("LEFT", 7, 0)
+	b.iconBg:SetColorTexture(0, 0, 0, 0.9)
 	b.icon = b:CreateTexture(nil, "ARTWORK")
-	b.icon:SetSize(24, 24); b.icon:SetPoint("LEFT", 9, 0)
+	b.icon:SetSize(24, 24); b.icon:SetPoint("LEFT", 7, 0)
 	b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 	b.border = b:CreateTexture(nil, "OVERLAY")
 	b.border:SetPoint("TOPLEFT", b.icon, -1, 1)
@@ -119,12 +132,12 @@ local function NewRow(parent)
 	b.border:SetTexture("Interface\\Common\\WhiteIconFrame")
 	-- Fixed columns on the right, kept clear of the row art's slanted end.
 	b.price = b:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-	b.price:SetPoint("RIGHT", -18, 0)
+	b.price:SetPoint("RIGHT", -10, 0)
 	b.price:SetWidth(64)
 	b.price:SetJustifyH("RIGHT"); b.price:SetWordWrap(false)
 	b.search = b:CreateTexture(nil, "ARTWORK")
 	b.search:SetSize(14, 14)
-	b.search:SetPoint("RIGHT", -20, 0)
+	b.search:SetPoint("RIGHT", -12, 0)
 	b.search:SetTexture("Interface\\Common\\UI-Searchbox-Icon")
 	b.search:SetVertexColor(0.7, 0.7, 0.7)
 	b.count = b:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
@@ -260,15 +273,16 @@ function AH:Refresh()
 		b.data = row
 		b:ClearAllPoints()
 		b:SetPoint("TOPLEFT", f.content, "TOPLEFT", 0, y)
-		b:SetPoint("RIGHT", f.content, "RIGHT", 0, 0)
+		b:SetPoint("RIGHT", f.content, "RIGHT", -2, 0)
 		b:SetHeight(ROW_H)
-		y = y - ROW_H - 2
+		y = y - ROW_H - 3
 		-- Decor's catalog picture is a cut-out thumbnail that doesn't fill a square frame.
 		-- The item's own bag icon does (it's what dyes use), so prefer that.
 		local itemIcon = row.itemID and C_Item.GetItemIconByID(row.itemID)
 		if itemIcon then
 			b.icon:SetTexture(itemIcon)
-			b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+			-- Trim the built-in edge off regular icons (dyes); decor pictures have none to trim.
+			if ns.IsDye(row) then b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93) else b.icon:SetTexCoord(0, 1, 0, 1) end
 		elseif row.iconAtlas then
 			b.icon:SetAtlas(row.iconAtlas); b.icon:SetTexCoord(0, 1, 0, 1)
 		else

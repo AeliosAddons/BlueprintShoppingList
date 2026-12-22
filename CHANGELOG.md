@@ -3,6 +3,12 @@
 Version numbers: the last number goes up for fixes, the middle number for new features.
 Bump `## Version:` in `BlueprintShoppingList.toc` to match the newest entry here.
 
+## 1.19.12
+- Restyled the Auction House list rows:
+  - Flat dark bars with thin gold-brown edges replace the tapered house-chest art, so the rows line up cleanly.
+  - Decor pictures sit on a dark square, so they fill their frame.
+  - The window is a little wider, so longer names fit.
+
 ## 1.19.11
 - The Auction House list now uses each decor item's square bag icon, the same kind dyes use, instead of the catalog's cut-out picture. That picture didn't fill its frame and overlapped the border.
 

@@ -1,7 +1,8 @@
 package-as: BlueprintShoppingList
 
+# RELEASE_NOTES.md is made by the release workflow: just the newest CHANGELOG entry.
 manual-changelog:
-  filename: CHANGELOG.md
+  filename: RELEASE_NOTES.md
   markup-type: markdown
 
 ignore:

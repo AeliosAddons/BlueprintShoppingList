@@ -82,8 +82,11 @@ local function Create()
 	button:SetScript("PostClick", function() C_Timer.After(0.4, function() Learn:Update() end) end)
 	button:HookScript("OnShow", function() Learn:ApplyKey() end)
 	button:HookScript("OnHide", function() Learn:ApplyKey() end)
-	button.keyText = button:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmallGray")
-	button.keyText:SetPoint("TOPLEFT", button.icon, "TOPLEFT", -2, 2)
+	-- The key, big and gold over the icon's corner so it reads at a glance.
+	button.keyText = button:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
+	button.keyText:SetFont(button.keyText:GetFont(), 14, "OUTLINE")
+	button.keyText:SetTextColor(1, 0.82, 0)
+	button.keyText:SetPoint("TOPLEFT", button.icon, "TOPLEFT", -3, 3)
 	button.UpdateKeyText = function(self)
 		local k = ns.db.settings.learnKey
 		if k == nil then k = "F" end

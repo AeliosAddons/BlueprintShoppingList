@@ -7,7 +7,7 @@ local ADDON, ns = ...
 local BSL = ns.BSL
 local UI = ns.UI
 
-local W, MAX_H, ROW_H = 300, 460, 30
+local W, MAX_H, ROW_H = 360, 460, 30  -- wide enough for names like "Literature of the Green Dragonflight"
 local GREEN, GREY, RED, GOLD = "|cff5ce65c", "|cffa39e93", "|cffff5a5a", "|cffffd100"
 
 local AH = {}

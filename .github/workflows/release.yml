@@ -22,6 +22,12 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Release notes = only the newest version's entry from CHANGELOG.md.
+      - name: Latest changelog entry
+        run: |
+          awk '/^## /{n++} n==1' CHANGELOG.md > RELEASE_NOTES.md
+          cat RELEASE_NOTES.md
+
       - uses: BigWigsMods/packager@v2
         env:
           GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}

@@ -3,6 +3,11 @@
 Version numbers: the last number goes up for fixes, the middle number for new features.
 Bump `## Version:` in `BlueprintShoppingList.toc` to match the newest entry here.
 
+## 1.19.8
+- The Learn decor key now shows in bigger, outlined gold text on the button's icon, so it's easy to spot.
+- The Auction House list is wider, so long names like "Literature of the Green Dragonflight" fit without being cut off.
+- CurseForge and GitHub release notes now show only the newest version's changes, not the whole changelog.
+
 ## 1.19.7
 - The saved blueprints menu now shows the name of the list you're looking at ("All saved blueprints", or "Not saved"). Before, it could show "Include in "All saved blueprints"", picked up from a checkbox inside the Manage menu.
 

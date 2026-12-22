@@ -108,14 +108,19 @@ local function NewRow(parent)
 	-- Flat rows with thin gold-brown edges: square ends line up cleanly in a list.
 	b.bg = b:CreateTexture(nil, "BACKGROUND"); b.bg:SetAllPoints()
 	b.bg:SetColorTexture(0.06, 0.05, 0.04, 0.85)
-	local function Edge(point)
+	-- A 1px frame on all four sides.
+	local function Edge(p1, p2, w, h)
 		local t = b:CreateTexture(nil, "BORDER")
 		t:SetColorTexture(0.5, 0.4, 0.24, 0.55)
-		t:SetHeight(1)
-		t:SetPoint(point .. "LEFT"); t:SetPoint(point .. "RIGHT")
+		t:SetPoint(p1); t:SetPoint(p2)
+		if w then t:SetWidth(w) end
+		if h then t:SetHeight(h) end
 		return t
 	end
-	b.edgeTop, b.edgeBottom = Edge("TOP"), Edge("BOTTOM")
+	b.edgeTop    = Edge("TOPLEFT", "TOPRIGHT", nil, 1)
+	b.edgeBottom = Edge("BOTTOMLEFT", "BOTTOMRIGHT", nil, 1)
+	b.edgeLeft   = Edge("TOPLEFT", "BOTTOMLEFT", 1, nil)
+	b.edgeRight  = Edge("TOPRIGHT", "BOTTOMRIGHT", 1, nil)
 	b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetAllPoints()
 	b.hl:SetColorTexture(1, 0.85, 0.5, 0.08)
 	-- Same look as the main window's item rows: a framed icon inside the row's left end.

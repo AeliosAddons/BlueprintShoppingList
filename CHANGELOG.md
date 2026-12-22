@@ -3,6 +3,9 @@
 Version numbers: the last number goes up for fixes, the middle number for new features.
 Bump `## Version:` in `BlueprintShoppingList.toc` to match the newest entry here.
 
+## 1.19.13
+- The Auction House list rows now have edging on the left and right sides too, so each row is fully framed.
+
 ## 1.19.12
 - Restyled the Auction House list rows:
   - Flat dark bars with thin gold-brown edges replace the tapered house-chest art, so the rows line up cleanly.
